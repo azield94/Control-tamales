@@ -887,7 +887,7 @@ function renderDesglose(){
    d+='</table></div></div>';
  });
  if(orders.length){
-   d+='<div class="card"><h3 style="margin-top:0">'+(en?'GENERAL TOTAL · ALL SCHEDULES':'TOTAL GENERAL · TODOS LOS HORARIOS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
+   d+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY DOZEN':'TOTAL POR DOCENAS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
    const addGrandRow=(label,data)=>{
      d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td><b>'+data[f]+'</b></td>').join('')+'</tr>';
    };
