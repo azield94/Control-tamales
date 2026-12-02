@@ -452,7 +452,7 @@ function renderCompleted(){
    const num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—');
    const hs=[...new Set(c.orders.map(o=>parseSchedule(o).label))].join('<br>');
    const q=c.orders.reduce((a,o)=>a+total(o),0);
-   const paidAmount=c.orders.reduce((a,o)=>a+(Number(o.paymentTotal)||0),0);
+   const paidAmount=Number((c.orders.reduce((a,o)=>a+total(o),0)/12*PRICE_PER_DOZEN).toFixed(2));
    h+='<tr class="clientRow" data-client-key="'+encodeURIComponent(c.key)+'"><td>'+num+'</td><td><b>'+c.name+'</b></td><td>'+c.phone+'</td><td>'+hs+'</td><td><b>'+q+'</b></td><td style="text-align:center">✓</td><td style="text-align:center">✓</td><td>$'+money(paidAmount)+'</td></tr>';
  });
  h+='</table></div>';
@@ -945,7 +945,7 @@ function render(){
 let chargeClientKey=null, chargeTotal=0;
 function money(v){const n=Number(v)||0;return n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
 function servedCustomers(){return clientGroups().filter(c=>c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true));}
-function cashTotals(){const served=servedCustomers();let totalCash=0;served.forEach(c=>c.orders.forEach(o=>{totalCash+=Number(o.paymentTotal)||0;}));return {totalCash,count:served.length};}
+function cashTotals(){const served=servedCustomers();let totalCash=0;served.forEach(c=>{const qty=c.orders.reduce((a,o)=>a+total(o),0);totalCash+=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));});return {totalCash,count:served.length};}
 function openCash(){const t=cashTotals(),en=langIsEnglish();el('cashTitle').textContent=en?'Cash total':'Total efectivo';el('cashTotalLabel').textContent=en?'Total cash':'Total efectivo';el('cashOrdersLabel').textContent=en?'Paid orders':'Pedidos cobrados';el('cashTotal').textContent='$'+money(t.totalCash);el('cashOrders').textContent=t.count;el('cashModal').classList.add('show');}
 function closeCash(){el('cashModal').classList.remove('show');}
 function openCharge(){
