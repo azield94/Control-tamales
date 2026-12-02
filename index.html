@@ -135,6 +135,7 @@ const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{pers
 let currentUser=null,cloudReady=false,cloudChannel=null;
 
 const fs=['pollo','puerco','rajas','espinacas','pina','fresa'], names={pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
+const PRICE_PER_DOZEN=38;
 let orders=JSON.parse(localStorage.getItem('tamales_orders')||'[]');
 let schedules=JSON.parse(localStorage.getItem('tamales_schedules')||'null')||[];
 function save(){localStorage.setItem('tamales_orders',JSON.stringify(orders));localStorage.setItem('tamales_schedules',JSON.stringify(schedules));cloudSave();}
@@ -977,11 +978,11 @@ function showChargeCustomer(encodedKey){
 function openPaymentForCustomer(){
  if(!chargeClientKey)return;const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;
  const qty=c.orders.reduce((a,o)=>a+total(o),0);el('paymentCustomerInfo').innerHTML='<b>'+(langIsEnglish()?'Customer':'Cliente')+':</b> '+c.name+'<br><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty;
- el('pricePerDozen').value='38';el('paymentBox').style.display='none';el('amountReceived').value='';el('changeResult').textContent='';el('chargeModal').classList.remove('show');el('paymentModal').classList.add('show');setTimeout(()=>el('pricePerDozen').focus(),50);
+ el('pricePerDozen').value=String(PRICE_PER_DOZEN);el('pricePerDozen').readOnly=true;el('amountReceived').value='';el('changeResult').textContent='';el('chargeModal').classList.remove('show');el('paymentModal').classList.add('show');applyChargePrice();
 }
 function applyChargePrice(){
- const price=Number(el('pricePerDozen').value);if(!Number.isFinite(price)||price<0){el('pricePerDozen').focus();return;}
- const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=qty/12*price;
+ const price=PRICE_PER_DOZEN;el('pricePerDozen').value=String(PRICE_PER_DOZEN);
+ const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=Number((qty/12*price).toFixed(2));
  el('paymentTotal').textContent=money(chargeTotal);el('paymentBox').style.display='block';el('amountReceived').focus();updateChange();
 }
 function updateChange(){
@@ -991,7 +992,7 @@ function updateChange(){
 function confirmCharge(){
  if(!chargeClientKey)return;const received=Number(el('amountReceived').value);if(!Number.isFinite(received)){el('amountReceived').focus();return;}if(received<chargeTotal){updateChange();return;}
  let paymentStored=false;
- orders.forEach(o=>{if((o.phone||o.name).trim().toLowerCase()===chargeClientKey){o.paid=true;o.delivered=true;if(!paymentStored){o.paymentTotal=Number(received.toFixed(2));o.cashReceivedTotal=Number(received.toFixed(2));paymentStored=true;}else{o.paymentTotal=0;o.cashReceivedTotal=0;}}});save();closePayment();render();alert(langIsEnglish()?'Payment completed ✓':'Cobro realizado ✓');
+ orders.forEach(o=>{if(orderClientKey(o)===chargeClientKey){o.paid=true;o.delivered=true;if(!paymentStored){o.paymentTotal=Number(received.toFixed(2));o.cashReceivedTotal=Number(received.toFixed(2));paymentStored=true;}else{o.paymentTotal=0;o.cashReceivedTotal=0;}}});save();closePayment();render();alert(langIsEnglish()?'Payment completed ✓':'Cobro realizado ✓');
 }
 document.querySelectorAll('#pricePerDozen,#amountReceived').forEach(input=>{input.addEventListener('focus',()=>{input.select();});});
 function updateSeasonResetLanguage(){
