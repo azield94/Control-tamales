@@ -863,16 +863,7 @@ function renderDesglose(){
  const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi;};
  const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
  let d='';
- if(orders.length){
-   d+='<div class="card"><h3 style="margin-top:0">'+(en?'GENERAL TOTAL · ALL SCHEDULES':'TOTAL GENERAL · TODOS LOS HORARIOS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
-   const addGrandRow=(label,data)=>{
-     d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td><b>'+data[f]+'</b></td>').join('')+'</tr>';
-   };
-   addGrandRow(en?'Dozens':'Docenas',grand.dozens);
-   addGrandRow(en?'1/2 dozen':'1/2 docena',grand.halves);
-   addGrandRow(en?'Loose':'Sueltos',grand.loose);
-   d+='</table></div></div>';
- }
+
  sorted.forEach(gr=>{
    const dozens={},halves={},loose={};
    fs.forEach(f=>{dozens[f]=0;halves[f]=0;loose[f]=0;});
@@ -895,6 +886,16 @@ function renderDesglose(){
    addRow(en?'Loose':'Sueltos',loose);
    d+='</table></div></div>';
  });
+ if(orders.length){
+   d+='<div class="card"><h3 style="margin-top:0">'+(en?'GENERAL TOTAL · ALL SCHEDULES':'TOTAL GENERAL · TODOS LOS HORARIOS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
+   const addGrandRow=(label,data)=>{
+     d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td><b>'+data[f]+'</b></td>').join('')+'</tr>';
+   };
+   addGrandRow(en?'Dozens':'Docenas',grand.dozens);
+   addGrandRow(en?'1/2 dozen':'1/2 docena',grand.halves);
+   addGrandRow(en?'Loose':'Sueltos',grand.loose);
+   d+='</table></div></div>';
+ }
  if(!orders.length)d='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
  el('desgloseContent').innerHTML=d;
 }
