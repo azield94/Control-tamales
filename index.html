@@ -85,10 +85,16 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 <label id="orderNameLabel">Nombre *</label><input id="name" required><label id="orderPhoneLabel">Teléfono</label><div class="phone-wrap"><select id="phoneCountry" aria-label="Código de país"><option value="+1">🇺🇸 EUA +1</option></select><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="18" placeholder="Número local"></div>
 <div class="row"><div><label id="orderDateLabel">Fecha *</label><input id="date" type="date" required></div><div>
 <label id="orderScheduleLabel">Horario de entrega *</label>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
-<div><span id="orderFromLabel" class="muted">Desde</span><input id="orderStart" type="time" required></div>
-<div><span id="orderToLabel" class="muted">Hasta</span><input id="orderEnd" type="time" required></div>
-</div>
+<select id="orderSchedulePreset" required onchange="setOrderSchedulePreset()">
+<option value="08:00|10:00">8 a 10 AM</option>
+<option value="10:00|12:00">10 AM a 12 PM</option>
+<option value="12:00|14:00">12 a 2 PM</option>
+<option value="14:00|16:00">2 a 4 PM</option>
+<option value="16:00|18:00">4 a 6 PM</option>
+<option value="18:00|20:00">6 a 8 PM</option>
+<option value="20:00|22:00">8 a 10 PM</option>
+</select>
+<input id="orderStart" type="hidden" value="08:00"><input id="orderEnd" type="hidden" value="10:00">
 
 </div></div>
 <div class="grid"><div><label id="orderChickenLabel">Pollo</label><input id="pollo" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div><div><label id="orderPorkLabel">Puerco</label><input id="puerco" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div><div><label id="orderRajasLabel">Rajas</label><input id="rajas" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div><div><label id="orderSpinachLabel">Espinacas</label><input id="espinacas" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div><div><label id="orderPineappleLabel">Piña</label><input id="pina" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div><div><label id="orderStrawberryLabel">Fresa</label><input id="fresa" class="qtyInput" type="number" min="0" value="0" onfocus="qtyFocus(this)" onblur="qtyBlur(this)"></div></div>
@@ -313,14 +319,15 @@ async function controlSms(){
  if(r.error)throw r.error;const id=Number(r.data?.id);if(!id)throw new Error('ORDER_ID_NOT_RETURNED');return id;
 }
 function languageCode(){return langIsEnglish()?'en':'es'}
-function openOrder(){el('orderModal').classList.add('show');el('orderModal').querySelector('form').reset();populatePhoneCountries('phoneCountry');el('phoneCountry').value='+1';el('phone').value='';el('date').value=new Date().toISOString().slice(0,10);el('orderStart').value='12:00';el('orderEnd').value='14:00';fs.forEach(f=>el(f).value=0);}
+function setOrderSchedulePreset(){const v=String(el('orderSchedulePreset')?.value||'08:00|10:00').split('|');el('orderStart').value=v[0]||'08:00';el('orderEnd').value=v[1]||'10:00';}
+function openOrder(){el('orderModal').classList.add('show');el('orderModal').querySelector('form').reset();populatePhoneCountries('phoneCountry');el('phoneCountry').value='+1';el('phone').value='';el('date').value=new Date().toISOString().slice(0,10);el('orderSchedulePreset').value='08:00|10:00';setOrderSchedulePreset();fs.forEach(f=>el(f).value=0);}
 function closeOrder(){el('orderModal').classList.remove('show');}
 async function saveOrder(e){
  e.preventDefault();
  const s0=el('orderStart').value,s1=el('orderEnd').value;
  if(!s0||!s1)return alert(langIsEnglish()?'Enter the start and end times.':'Escribe la hora desde y hasta.');
  if(s0>=s1)return alert(langIsEnglish()?'The end time must be after the start time.':'La hora final debe ser después de la inicial.');
- const o={id:Date.now(),name:el('name').value.trim(),phone:canonicalPhone('phoneCountry','phone'),date:el('date').value,scheduleId:'custom_'+s0+'_'+s1,scheduleLabel:fmt(s0)+' – '+fmt(s1),start:s0,end:s1,notes:'Pedido agregado desde Control Tamales',delivered:false,paid:false,paymentTotal:0,cashReceivedTotal:0};
+ const o={id:Date.now(),name:el('name').value.trim(),phone:canonicalPhone('phoneCountry','phone').replace(/^\+1/,''),date:el('date').value,scheduleId:'custom_'+s0+'_'+s1,scheduleLabel:fmt(s0)+' – '+fmt(s1),start:s0,end:s1,notes:'Pedido agregado desde Control Tamales',delivered:false,paid:false,paymentTotal:0,cashReceivedTotal:0};
  fs.forEach(f=>o[f]=Number(el(f).value)||0);
  if(!o.name)return alert('Escribe el nombre del cliente.');
  if(!o.date)return alert('Selecciona la fecha.');
@@ -626,7 +633,7 @@ function saveEditedOrder(e){
  e.preventDefault();
  const id=el('editOrderId').value,o=orders.find(x=>String(x.id)===String(id));if(!o)return;
  const s0=el('editStart').value,s1=el('editEnd').value;if(!s0||!s1)return alert(langIsEnglish()?'Enter the start and end times.':'Escribe la hora desde y hasta.');if(s0>=s1)return alert(langIsEnglish()?'The end time must be after the start time.':'La hora final debe ser después de la inicial.');
- const editPhone=canonicalPhone('editPhoneCountry','editPhone');if(!editPhone||phoneDigits(editPhone).length<7)return alert(langIsEnglish()?'Enter a valid phone number.':'Escribe un número de teléfono válido.'); const values={start:s0,end:s1,phone:editPhone};fs.forEach(f=>values[f]=Number(el('edit_'+f).value)||0);if(!fs.some(f=>values[f]>0))return alert('Agrega al menos un tamal.');
+ const editPhone=canonicalPhone('editPhoneCountry','editPhone').replace(/^\+1/,'');if(!editPhone||phoneDigits(editPhone).length<7)return alert(langIsEnglish()?'Enter a valid phone number.':'Escribe un número de teléfono válido.'); const values={start:s0,end:s1,phone:editPhone};fs.forEach(f=>values[f]=Number(el('edit_'+f).value)||0);if(!fs.some(f=>values[f]>0))return alert('Agrega al menos un tamal.');
  const original={start:o.start||parseSchedule(o).start||'',end:o.end||parseSchedule(o).end||'',scheduleLabel:o.scheduleLabel||parseSchedule(o).label};fs.forEach(f=>original[f]=Number(o[f])||0);
  pendingEdit={id:Number(o.id),key:orderClientKey(o),values,original,allowDelivered:pendingEdit.allowDelivered};
  const en=langIsEnglish(),fl=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
