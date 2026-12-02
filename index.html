@@ -175,7 +175,7 @@ const PHONE_COUNTRIES=[
 function phoneDigits(v){return String(v??'').replace(/\D/g,'')}
 function phoneCountryFromStored(v){const d=phoneDigits(v);if(d.length===10)return PHONE_COUNTRIES[0];if(d.startsWith('1')&&d.length===11)return PHONE_COUNTRIES[0];const hit=PHONE_COUNTRIES.slice().sort((a,b)=>b.code.length-a.code.length).find(c=>d.startsWith(c.code.replace('+','')));return hit||PHONE_COUNTRIES[0]}
 function phoneLocalFromStored(v){const d=phoneDigits(v),c=phoneCountryFromStored(v),cd=c.code.replace('+','');let local=d.startsWith(cd)&&d.length>cd.length?d.slice(cd.length):d;if(c.code==='+52'&&local.length===12&&local.startsWith('52'))local=local.slice(2);return local}
-function populatePhoneCountries(selectId){const s=document.getElementById(selectId);if(!s)return;s.innerHTML=PHONE_COUNTRIES.map(c=>'<option value=\"'+c.code+'\">'+c.flag+' '+c.name+' '+c.code+'</option>').join('')}
+function populatePhoneCountries(selectId){const s=document.getElementById(selectId);if(!s)return;const en=(localStorage.getItem('tamales_language')||'es')==='en';const names={'EUA':'United States','México':'Mexico','Canadá':'Canada','Guatemala':'Guatemala','El Salvador':'El Salvador','Honduras':'Honduras','Nicaragua':'Nicaragua','Costa Rica':'Costa Rica','Panamá':'Panama','Colombia':'Colombia','España':'Spain','Reino Unido':'United Kingdom','Francia':'France','Alemania':'Germany','Japón':'Japan','Corea del Sur':'South Korea','China':'China','India':'India','Brasil':'Brazil','Australia':'Australia'};const selected=s.value;s.innerHTML=PHONE_COUNTRIES.map(c=>'<option value=\"'+c.code+'\">'+c.flag+' '+(en?(names[c.name]||c.name):c.name)+' '+c.code+'</option>').join('');if(selected)s.value=selected}
 function canonicalPhone(selectId,inputId){const s=document.getElementById(selectId),i=document.getElementById(inputId);const code=String(s?.value||'+1').replace(/\D/g,'');let local=phoneDigits(i?.value||'');if(code==='1'&&local.length===11&&local.startsWith('1'))local=local.slice(1);if(code==='52'&&local.length===12&&local.startsWith('52'))local=local.slice(2);if(local.length<7)return '';return '+'+code+local}
 function setPhoneFields(selectId,inputId,stored){populatePhoneCountries(selectId);const c=phoneCountryFromStored(stored);const s=document.getElementById(selectId),i=document.getElementById(inputId);if(s)s.value=c.code;if(i)i.value=phoneLocalFromStored(stored)}
 function phoneSearchMatch(a,b){const x=phoneDigits(a),y=phoneDigits(b);if(!x||!y)return false;if(x===y)return true;const lx=x.length>=10?x.slice(-10):x,ly=y.length>=10?y.slice(-10):y;return lx===ly||x.includes(y)||y.includes(x)}
@@ -1363,7 +1363,7 @@ initCloud();
       editPineappleLabel:lang==='en'?'Pineapple':'Piña',
       editStrawberryLabel:lang==='en'?'Strawberry':'Fresa',
       editCancelButton:lang==='en'?'Cancel':'Cancelar',
-      editAcceptButton:lang==='en'?'Save changes':'Aceptar y actualizar', deliveredEditTitle:lang==='en'?'Edit order':'Modificar orden', deliveredEditMessage:lang==='en'?'This customer can no longer be modified because the order has already been delivered.':'Este cliente ya no se puede modificar porque su orden ya fue entregada.', deliveredEditCancel:lang==='en'?'Cancel':'Cancelar', deliveredEditContinue:lang==='en'?'Edit anyway':'Modificar de todos modos', editReviewCancel:lang==='en'?'Cancel':'Cancelar', editReviewAccept:lang==='en'?'Confirm':'Aceptar',
+      editAcceptButton:lang==='en'?'Save changes':'Aceptar y actualizar', editReviewTitle:lang==='en'?'Review modification':'Revisar modificación', deliveredEditTitle:lang==='en'?'Edit order':'Modificar orden', deliveredEditMessage:lang==='en'?'This customer can no longer be modified because the order has already been delivered.':'Este cliente ya no se puede modificar porque su orden ya fue entregada.', deliveredEditCancel:lang==='en'?'Cancel':'Cancelar', deliveredEditContinue:lang==='en'?'Edit anyway':'Modificar de todos modos', editReviewCancel:lang==='en'?'Cancel':'Cancelar', editReviewAccept:lang==='en'?'Confirm':'Aceptar',
       deleteClientTitle:lang==='en'?'Delete customer':'Eliminar cliente',
       deleteClientInstruction:lang==='en'?'Enter the name or phone number of the customer you want to delete.':'Escribe el nombre o número de teléfono del cliente que deseas eliminar.',
       deleteClientSearchBtn:lang==='en'?'Search customer':'Buscar cliente',
@@ -1379,7 +1379,10 @@ initCloud();
      const editPhoneInput=document.getElementById('editPhone');
      if(editPhoneInput)editPhoneInput.placeholder=lang==='en'?'Local number':'Número local';
      const editCountry=document.getElementById('editPhoneCountry');
-     if(editCountry)editCountry.setAttribute('aria-label',lang==='en'?'Country code':'Código de país');
+     if(editCountry){const selectedCountry=editCountry.value;populatePhoneCountries('editPhoneCountry');if(selectedCountry)editCountry.value=selectedCountry;editCountry.setAttribute('aria-label',lang==='en'?'Country code':'Código de país');}
+     const editClose=document.querySelector('#editOrderModal .head .close');if(editClose)editClose.setAttribute('aria-label',lang==='en'?'Close':'Cerrar');
+     const reviewClose=document.querySelector('#editReviewModal .head .close');if(reviewClose)reviewClose.setAttribute('aria-label',lang==='en'?'Close':'Cerrar');
+     const warningClose=document.querySelector('#deliveredEditModal .head .close');if(warningClose)warningClose.setAttribute('aria-label',lang==='en'?'Close':'Cerrar');
     const direct={
       clientesTitle:lang==='en'?'Customers':'Clientes',
       modifyOrderBtn:lang==='en'?'✎ Edit order':'✎ Modificar pedido',
