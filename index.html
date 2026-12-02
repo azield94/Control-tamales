@@ -86,13 +86,13 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 <div class="row"><div><label id="orderDateLabel">Fecha *</label><input id="date" type="date" required></div><div>
 <label id="orderScheduleLabel">Horario de entrega *</label>
 <select id="orderSchedulePreset" required onchange="setOrderSchedulePreset()">
-<option value="08:00|10:00">8 a 10 AM</option>
-<option value="10:00|12:00">10 AM a 12 PM</option>
-<option value="12:00|14:00">12 a 2 PM</option>
-<option value="14:00|16:00">2 a 4 PM</option>
-<option value="16:00|18:00">4 a 6 PM</option>
-<option value="18:00|20:00">6 a 8 PM</option>
-<option value="20:00|22:00">8 a 10 PM</option>
+<option value="08:00|10:00">8 am a 10 am</option>
+<option value="10:00|12:00">10 am a 12 pm</option>
+<option value="12:00|14:00">12 pm a 2 pm</option>
+<option value="14:00|16:00">2 pm a 4 pm</option>
+<option value="16:00|18:00">4 pm a 6 pm</option>
+<option value="18:00|20:00">6 pm a 8 pm</option>
+<option value="20:00|22:00">8 pm a 10 pm</option>
 </select>
 <input id="orderStart" type="hidden" value="08:00"><input id="orderEnd" type="hidden" value="10:00">
 
@@ -121,6 +121,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 
 <div class="modal" id="deleteClientModal"><div class="box" style="max-width:520px"><div class="head"><h2 id="deleteClientTitle">Eliminar cliente</h2><button class="close" onclick="closeDeleteClient()">×</button></div><p class="muted" id="deleteClientInstruction">Escribe el nombre del cliente que deseas eliminar.</p><input id="deleteClientName" placeholder="Nombre o teléfono del cliente" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();findDeleteClient();}"><button type="button" class="primary" id="deleteClientSearchBtn" style="width:100%" onclick="findDeleteClient()">Buscar cliente</button><div id="deleteClientPreview" style="margin-top:14px"></div></div></div>
 
+<div class="modal" id="paymentDetailsModal"><div class="box" style="max-width:420px"><div class="head"><h2 id="paymentDetailsTitle">Detalles de pago</h2></div><div id="paymentDetailsContent"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="primary" id="paymentDetailsCloseBtn" onclick="closePaymentDetails()">Cerrar</button></div></div></div>
 <div class="modal" id="chargeModal"><div class="box" style="max-width:520px"><div class="head"><h2 id="chargeTitle">Cobrar</h2><button class="close" type="button" onclick="closeCharge()">×</button></div><div id="chargeLookupControls"><p class="muted" id="chargeInstruction">Escribe el nombre o teléfono del cliente para buscar su pedido.</p><input id="chargeSearch" placeholder="Nombre o teléfono" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();findChargeCustomer();}"><button type="button" class="primary" id="chargeSearchBtn" style="width:100%" onclick="findChargeCustomer()">Buscar cliente</button></div><div id="chargePreview" style="margin-top:14px"></div></div></div>
 
 <div class="modal" id="modPaymentModal"><div class="box" style="max-width:460px"><div class="head"><h2 id="modPaymentTitle">Cobro adicional</h2><button class="close" type="button" onclick="closeModificationPayment()">×</button></div><p id="modPaymentInfo" class="muted">Esta orden ya fue entregada. La orden modificada tiene una cantidad pendiente.</p><div class="card" style="margin:0"><div id="modPaymentDueLabel" class="muted">Cantidad faltante</div><div id="modPaymentDue" class="stat" style="font-size:28px">$0</div><label id="modReceivedLabel" style="display:block;margin-top:12px">Dinero recibido</label><input id="modAmountReceived" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" oninput="updateModificationChange()"><div id="modChange" class="stat" style="font-size:22px;margin-top:8px"></div></div><button type="button" class="primary" id="modPaymentBtn" style="width:100%;margin-top:10px" onclick="confirmModificationPayment()">Cobrar</button></div></div>
@@ -725,9 +726,1374 @@ function showClientResultByKey(key){
  const en=langIsEnglish(),date=o.date||'—',fl=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
  let rows='';fs.forEach(f=>rows+='<tr><th>'+fl[f]+'</th><td>'+sums[f]+'</td></tr>');
  el('clientResultTitle').textContent=en?'Customer information':'Información del cliente';
- el('clientResult').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px"><div><b>'+(en?'Order ID':'ID orden')+':</b> '+num+'</div><div><b>'+(en?'Name':'Nombre')+':</b> '+c.name+'</div><div><b>'+(en?'Phone':'Teléfono')+':</b> '+(c.phone||'—')+'</div><div><b>'+(en?'Date':'Fecha')+':</b> '+date+'</div><div><b>'+(en?'Schedule':'Horario')+':</b> '+schedule+'</div></div><table><tr><th colspan="2">'+(en?'Flavors':'Sabores')+'</th></tr>'+rows+'<tr><th>'+(en?'Total tamales':'Total de tamales')+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+(en?'Amount paid':'Total pagado')+'</th><td><b>$'+money(paid)+'</b></td></tr><tr><th>'+(en?'Paid':'Pagado')+'</th><td>✓ '+(allPaid?(en?'Yes':'Sí'):'No')+'</td></tr><tr><th>'+(en?'Delivered':'Entregado')+'</th><td>✓ '+(allDelivered?(en?'Yes':'Sí'):'No')+'</td></tr></table><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" class="primary" onclick="closeClientResult();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')">'+(en?'Modify order':'Modificar orden')+'</button><button type="button" class="primary" onclick="chargeFromHomeResult(\''+encodeURIComponent(c.key)+'\')">💵 '+(en?'Charge':'Cobrar')+'</button></div></div>';
+ el('clientResult').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px"><div><b>'+(en?'Order ID':'ID orden')+':</b> '+num+'</div><div><b>'+(en?'Name':'Nombre')+':</b> '+c.name+'</div><div><b>'+(en?'Phone':'Teléfono')+':</b> '+(c.phone||'—')+'</div><div><b>'+(en?'Date':'Fecha')+':</b> '+date+'</div><div><b>'+(en?'Schedule':'Horario')+':</b> '+schedule+'</div></div><table><tr><th colspan="2">'+(en?'Flavors':'Sabores')+'</th></tr>'+rows+'<tr><th>'+(en?'Total tamales':'Total de tamales')+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+(en?'Amount paid':'Total pagado')+'</th><td><b>$'+money(paid)+'</b></td></tr><tr><th>'+(en?'Paid':'Pagado')+'</th><td>✓ '+(allPaid?(en?'Yes':'Sí'):'No')+'</td></tr><tr><th>'+(en?'Delivered':'Entregado')+'</th><td>✓ '+(allDelivered?(en?'Yes':'Sí'):'No')+'</td></tr></table><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" class="primary" onclick="closeClientResult();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')">'+(en?'Modify order':'Modificar orden')+'</button>'+((allPaid&&allDelivered)?'<button type="button" class="primary" onclick="showPaymentDetails(\\''+encodeURIComponent(c.key)+'\\')">'+(en?'Payment details':'Detalles de pago')+'</button>':'<button type="button" class="primary" onclick="chargeFromHomeResult(\\''+encodeURIComponent(c.key)+'\\')">💵 '+(en?'Charge':'Cobrar')+'</button>')+'</div></div>';
  el('clientResultModal').classList.add('show');
 }
+
+function showPaymentDetails(encodedKey){
+ const key=decodeURIComponent(String(encodedKey||''));
+ const c=findClientByKey(key);if(!c)return;
+ const en=langIsEnglish(),qty=c.orders.reduce((sum,o)=>sum+total(o),0);
+ const paid=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));
+ const firstPayment=c.orders.find(o=>Number(o.cashReceivedTotal)>0)||c.orders.find(o=>Number(o.paymentTotal)>0);
+ const received=firstPayment?Number(firstPayment.cashReceivedTotal)||Number(firstPayment.paymentTotal)||paid:paid;
+ const change=Math.max(0,Number((received-paid).toFixed(2)));
+ el('paymentDetailsTitle').textContent=en?'Payment details':'Detalles de pago';
+ el('paymentDetailsContent').innerHTML='<div class="card" style="margin:0"><p><b>'+(en?'Tamales':'Cantidad de tamales')+':</b> '+qty+'</p><p><b>'+(en?'Amount paid':'Cantidad pagada')+':</b> 
+ const key=decodeURIComponent(String(encodedKey||''));
+ const c=clientGroups().find(x=>String(x.key)===String(key));
+ if(!c)return;
+ const served=c.orders.length>0&&c.orders.every(o=>o.paid===true&&o.delivered===true);
+ const en=langIsEnglish();
+ if(served){
+   alert(en?'This customer has already paid for the order and it has been delivered.':'Este cliente ya realizó el pago de su orden y fue entregada.');
+   return;
+ }
+ closeClientResult();
+ chargeClientKey=key;
+ el('chargeLookupControls').style.display='none';
+ el('chargePreview').innerHTML='';
+ el('chargeModal').classList.add('show');
+ showChargeCustomer(encodeURIComponent(key));
+}
+
+async function confirmClientResultEdit(encodedKey,id){
+ const key=decodeURIComponent(encodedKey),o=orders.find(x=>String(x.id)===String(id));
+ if(!o)return;
+ const s0=el('resultEditStart').value,s1=el('resultEditEnd').value;
+ if(!s0||!s1)return alert(langIsEnglish()?'Enter the start and end times.':'Escribe la hora desde y hasta.');
+ if(s0>=s1)return alert(langIsEnglish()?'The end time must be after the start time.':'La hora final debe ser después de la inicial.');
+ fs.forEach(f=>o[f]=Number(el('resultEdit_'+f).value)||0);
+ if(!total(o))return alert(langIsEnglish()?'Add at least one tamale.':'Agrega al menos un tamal.');
+ o.start=s0;o.end=s1;o.scheduleId='custom_'+s0+'_'+s1;o.scheduleLabel=fmt(s0)+' – '+fmt(s1);
+ if(o.publicRequestId){const {error}=await supabaseClient.from('public_order_requests').update({name:o.name,phone:o.phone,order_date:o.date,start_time:o.start,end_time:o.end,pollo:o.pollo,puerco:o.puerco,rajas:o.rajas,espinacas:o.espinacas,pina:o.pina,fresa:o.fresa,updated_at:new Date().toISOString()}).eq('id',o.publicRequestId).eq('owner_user_id',currentUser.id);if(error)return alert(langIsEnglish()?'The order could not be updated.':'No se pudo actualizar la orden.');}
+ save();closeClientResult();render();const sent=await controlSms('order_modified',o,{language:languageCode()});alert(sent?(langIsEnglish()?'Order information updated ✓':'Información del pedido actualizada ✓'):smsFailMessage());
+}
+
+function searchFromHome(){
+ const q=el('homeSearch').value.trim();
+ const en=langIsEnglish();
+ if(!q){el('homeSearchMsg').textContent=en?'Enter a name or phone number.':'Escribe un nombre o teléfono.';return;}
+ const needle=q.toLowerCase().replace(/\s+/g,' '),phoneNeedle=q.replace(/\D/g,'');
+ const matches=clientGroups().filter(c=>{
+   const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');
+   return name.includes(needle) || (phoneNeedle && phoneSearchMatch(c.phone,phoneNeedle));
+ });
+ el('homeSearch').value='';el('homeSearchMsg').textContent='';
+ if(!matches.length){
+   el('searchNotFoundModal').querySelector('h2').textContent=en?'Customer not found':'Cliente no registrado';
+   el('searchNotFoundModal').querySelector('p').textContent=en?'The customer you are looking for is not registered.':'El cliente que buscas no está registrado.';
+   el('searchNotFoundModal').querySelector('.primary').textContent=en?'OK':'Aceptar';
+   el('searchNotFoundModal').classList.add('show');return;
+ }
+ if(matches.length===1){showClientResultByKey(matches[0].key);return;}
+ el('clientResultTitle').textContent=langIsEnglish()?'Select a customer':'Selecciona un cliente';
+ el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div>';
+ el('clientResultModal').classList.add('show');
+}
+function langIsEnglish(){return document.documentElement.lang==='en';}
+function setClientStatusFromSearch(encodedKey,checked){
+ const key=decodeURIComponent(encodedKey);
+ if(!checked){
+   const c=findClientByKey(key);
+   if(c && c.orders.some(o=>o.delivered)){
+     const en=langIsEnglish();
+     const ok=window.confirm(en?'This customer is already marked as delivered. Do you want to unmark it?':'Este cliente ya está marcado como entregado. ¿Deseas desmarcarlo?');
+     if(!ok){
+       const row=el('clientResult').querySelectorAll('input')[0]; if(row)row.checked=true;
+       return;
+     }
+   }
+ }
+ orders.forEach(o=>{if(orderClientKey(o)===key)o.delivered=!!checked;});
+ save();
+ const c=clientGroups().find(x=>x.key===key);
+ if(c){const all=c.orders.length>0&&c.orders.every(o=>o.delivered);const row=el('clientResult').querySelectorAll('input')[0];if(row)row.checked=all;}
+ updateStats();
+ const clientRow=el('client-'+encodeURIComponent(key));
+ if(clientRow){const cb=clientRow.querySelectorAll('input[type=checkbox]')[0];if(cb)cb.checked=checked;}
+}
+function setClientPaidFromSearch(encodedKey,checked){
+ const key=decodeURIComponent(encodedKey);
+ if(!checked){
+   const c=findClientByKey(key);
+   if(c && c.orders.some(o=>o.paid===true)){
+     const en=langIsEnglish();
+     const ok=window.confirm(en?'This customer is already marked as paid. Do you want to unmark it?':'Este cliente ya está marcado como pagado. ¿Deseas desmarcarlo?');
+     if(!ok){
+       const row=el('clientResult').querySelectorAll('input')[1]; if(row)row.checked=true;
+       return;
+     }
+   }
+ }
+ orders.forEach(o=>{if(orderClientKey(o)===key)o.paid=!!checked;});
+ save();
+ const c=clientGroups().find(x=>x.key===key);
+ if(c){const all=c.orders.length>0&&c.orders.every(o=>o.paid===true);const row=el('clientResult').querySelectorAll('input')[1];if(row)row.checked=all;}
+ const clientRow=el('client-'+encodeURIComponent(key));
+ if(clientRow){const cb=clientRow.querySelectorAll('input[type=checkbox]')[1];if(cb)cb.checked=checked;}
+}
+
+function renderDesglose(){
+ const groups={};
+ orders.forEach(o=>{
+   const t=parseSchedule(o);
+   const key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;
+   if(!groups[key])groups[key]={start:t.start||'99:99',end:t.end||'',label:t.label,orders:[]};
+   groups[key].orders.push(o);
+ });
+ const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi;};
+ const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
+ let d='';
+ sorted.forEach(gr=>{
+   const dozens={},halves={},loose={};
+   fs.forEach(f=>{dozens[f]=0;halves[f]=0;loose[f]=0;});
+
+   // Primero se desglosa CADA cliente y después se suman sus presentaciones.
+   // Así, dos clientes con 6 cada uno producen 2 medias docenas,
+   // en lugar de convertirse en una sola docena.
+   gr.orders.forEach(o=>fs.forEach(f=>{
+     const q=Math.max(0,Number(o[f])||0);
+     dozens[f]+=Math.floor(q/12);
+     const rem=q%12;
+     halves[f]+=Math.floor(rem/6);
+     loose[f]+=rem%6;
+   }));
+
+   d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3><div style="overflow:auto"><table><tr><th>Presentación</th><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th></tr>';
+   const addRow=(label,data)=>{
+     d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+data[f]+'</td>').join('')+'</tr>';
+   };
+   addRow('Docena',dozens);
+   addRow('1/2 docena',halves);
+   addRow('Sueltos',loose);
+   d+='</table></div></div>';
+ });
+ if(!orders.length)d='<p class="muted">Todavía no hay pedidos registrados.</p>';
+ el('desgloseContent').innerHTML=d;
+}
+
+function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
+function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
+let publicPendingOrders=[];let publicPendingIndex=0;
+let publicModificationRequests=[];let publicModificationIndex=0;
+function renderPublicPendingButton(){ const wrap=el('publicPendingWrap'); if(wrap)wrap.innerHTML=''; }
+function renderPublicModificationButton(){
+ const wrap=el('publicModificationWrap');if(wrap)wrap.innerHTML='';
+}
+function closePublicOrders(){el('publicOrdersModal').classList.remove('show');}
+function closePublicModifications(){el('publicModificationsModal').classList.remove('show');}
+async function loadPublicPendingOrders(){
+ // Pausado temporalmente: no leer ni procesar las colas de confirmación/modificación.
+ publicPendingOrders=[];publicPendingIndex=0;
+ publicModificationRequests=[];publicModificationIndex=0;
+ renderPublicPendingButton();renderPublicModificationButton();
+}
+function renderPublicPendingOrder(){
+ const o=publicPendingOrders[publicPendingIndex],box=el('publicOrderContent');if(!box)return;
+ if(!o){box.innerHTML='<div class="card" style="margin:0;text-align:center"><div style="font-size:42px">✅</div><h3>'+(langIsEnglish()?'No more orders to confirm':'No hay más pedidos por confirmar')+'</h3><button type="button" class="primary" onclick="closePublicOrders()">'+(langIsEnglish()?'Close':'Cerrar')+'</button></div>';return;}
+ const en=langIsEnglish(),names=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'},qty=fs.reduce((a,f)=>a+(Number(o[f])||0),0);
+ let flavors=fs.filter(f=>(Number(o[f])||0)>0).map(f=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+names[f]+'</span><b>'+o[f]+'</b></div>').join('');
+ box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(en?'Order #':'Pedido #')+o.id+'</b><span class="muted">'+(publicPendingIndex+1)+' / '+publicPendingOrders.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Name':'Nombre')+':</b> '+escapeHtml(o.name)+'</div><div style="margin-top:7px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(o.phone||'—')+'</div><div style="margin-top:7px"><b>'+(en?'Date':'Fecha')+':</b> '+o.order_date+'</div><div style="margin-top:7px"><b>'+(en?'Schedule':'Horario')+':</b> '+fmt(o.start_time)+' – '+fmt(o.end_time)+'</div><div style="margin-top:12px"><b>'+(en?'Flavors and quantities':'Sabores y cantidades')+':</b><div style="margin-top:6px">'+flavors+'</div></div>'+(o.customer_message?'<div class="notice" style="margin-top:10px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(o.customer_message)+'</div></div>':'')+'<div class="total" style="margin-top:10px"><div><span>'+(en?'Total tamales':'Total de tamales')+':</span> '+qty+'</div><div style="margin-top:5px"><span>'+(en?'Total to pay':'Total a pagar')+':</span> $'+moneyForPublic(qty)+'</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'rejected\')">❌ '+(en?'Reject':'Rechazar')+'</button><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'confirmed\')">✅ '+(en?'Accept':'Aceptar')+'</button></div>';
+}
+function openPublicOrders(){publicPendingIndex=0;renderPublicPendingOrder();el('publicOrdersModal').classList.add('show');}
+async function processPublicOrder(status){
+ console.info('La confirmación/rechazo de pedidos está pausada temporalmente.');return;
+ const o=publicPendingOrders[publicPendingIndex];if(!o||!currentUser)return;const en=langIsEnglish();
+ try{
+  const {error}=await supabaseClient.from('public_order_requests').update({status,updated_at:new Date().toISOString()}).eq('id',o.id).eq('owner_user_id',currentUser.id).eq('status','pending');if(error)throw error;
+  let localId=null;
+  if(status==='confirmed'){
+   const existing=orders.find(x=>Number(x.publicRequestId)===Number(o.id));
+   localId=existing?Number(existing.id):Number(o.id);
+   if(!existing){const order={id:localId,publicRequestId:Number(o.id),createdAt:new Date().toISOString(),name:o.name,phone:o.phone,date:o.order_date,scheduleId:'public_'+o.start_time+'_'+o.end_time,scheduleLabel:fmt(o.start_time)+' – '+fmt(o.end_time),start:o.start_time,end:o.end_time,notes:'Pedido recibido desde ABI\'S TAMALES',publicCustomerMessage:o.customer_message||'',delivered:false,paid:false,paymentTotal:0,cashReceivedTotal:0};fs.forEach(f=>order[f]=Number(o[f])||0);orders.push(order);save();}
+  }
+  publicPendingOrders.splice(publicPendingIndex,1);if(publicPendingIndex>=publicPendingOrders.length)publicPendingIndex=Math.max(0,publicPendingOrders.length-1);render();renderPublicPendingButton();renderPublicPendingOrder();
+  const sent=await controlSms(status==='confirmed'?'public_confirmed':'public_rejected',null,{public_order_id:Number(o.id),local_order_id:localId});
+  if(!sent)alert(smsFailMessage());
+ }catch(e){alert(en?'We could not process this order. Please try again.':'No pudimos procesar este pedido. Intenta nuevamente.');console.error(e)}
+}
+function renderPublicModification(){
+ const r=publicModificationRequests[publicModificationIndex],box=el('publicModificationContent');if(!box)return;
+ if(!r){box.innerHTML='<div class="card" style="margin:0;text-align:center"><div style="font-size:42px">✅</div><h3>'+ (langIsEnglish()?'No more changes to review':'No hay más cambios por revisar') +'</h3><button type="button" class="primary" onclick="closePublicModifications()">'+(langIsEnglish()?'Close':'Cerrar')+'</button></div>';return;}
+ const en=langIsEnglish(),names=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
+ const row=(f,label)=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+label+'</span><b>'+r['old_'+f]+'</b></div>';
+ const oldQty=fs.reduce((a,f)=>a+(Number(r['old_'+f])||0),0),newQty=fs.reduce((a,f)=>a+(Number(r['new_'+f])||0),0);
+ box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+(en?'Modification #':'Modificación #')+r.id+'</b><span class="muted">'+(publicModificationIndex+1)+' / '+publicModificationRequests.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Customer':'Cliente')+':</b> '+escapeHtml(r.name)+'</div><div style="margin-top:6px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(r.phone)+'</div><div style="margin-top:6px"><b>'+(en?'Date':'Fecha')+':</b> '+r.order_date+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><div style="padding:12px;border:1px solid #eadfd7;border-radius:14px;background:#fffaf7"><b>'+(en?'PREVIOUS ORDER':'ORDEN ANTERIOR')+'</b><div style="margin-top:8px">'+fmt(r.old_start_time)+' – '+fmt(r.old_end_time)+'</div>'+fs.map(f=>row(f,names[f])).join('')+'<hr><b>'+ (en?'Total':'Total') +': '+oldQty+'</b></div><div style="padding:12px;border:1px solid #eadfd7;border-radius:14px;background:#f9f5ff"><b>'+(en?'NEW MODIFICATION':'NUEVA MODIFICACIÓN')+'</b><div style="margin-top:8px">'+fmt(r.new_start_time)+' – '+fmt(r.new_end_time)+'</div>'+fs.map(f=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+names[f]+'</span><b>'+r['new_'+f]+'</b></div>').join('')+'<hr><b>Total: '+newQty+'</b></div></div>'+(r.message?'<div class="notice" style="margin-top:12px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(r.message)+'</div></div>':'')+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" onclick="processPublicModification(\'rejected\')">❌ '+(en?'Reject modification':'Rechazar modificación')+'</button><button type="button" class="primary" onclick="processPublicModification(\'approved\')">✅ '+(en?'Approve modification':'Aprobar modificación')+'</button></div>';
+}
+function openPublicModifications(){publicModificationIndex=0;renderPublicModification();el('publicModificationsModal').classList.add('show');}
+async function processPublicModification(action){
+ console.info('La revisión de modificaciones está pausada temporalmente.');return;
+ const r=publicModificationRequests[publicModificationIndex];if(!r||!currentUser)return;const en=langIsEnglish();
+ try{
+  const {error}=await supabaseClient.rpc('process_public_order_modification',{p_request_id:r.id,p_action:action});if(error)throw error;
+  if(action==='approved'){
+   const o=orders.find(x=>Number(x.publicRequestId)===Number(r.original_order_id));
+   if(o){o.name=r.name;o.phone=r.phone;o.date=r.order_date;o.start=r.new_start_time;o.end=r.new_end_time;o.scheduleId='public_'+r.new_start_time+'_'+r.new_end_time;o.scheduleLabel=fmt(r.new_start_time)+' – '+fmt(r.new_end_time);fs.forEach(f=>o[f]=Number(r['new_'+f])||0);save();}
+  }
+  publicModificationRequests.splice(publicModificationIndex,1);if(publicModificationIndex>=publicModificationRequests.length)publicModificationIndex=Math.max(0,publicModificationRequests.length-1);render();renderPublicModificationButton();renderPublicModification();
+  const sent=await controlSms(action==='approved'?'modification_approved':'modification_rejected',null,{modification_request_id:Number(r.id)});
+  if(!sent)alert(smsFailMessage());
+ }catch(e){alert(en?'We could not process this modification. Please try again.':'No pudimos procesar esta modificación. Intenta nuevamente.');console.error(e)}
+}
+
+
+function render(){
+ renderCompleted();
+ renderPublicPendingButton();
+ const allTotal=orders.reduce((a,o)=>a+total(o),0),delivered=orders.filter(o=>o.delivered).length;
+ el('so').textContent=orders.length;el('st').textContent=allTotal;el('sd').textContent=delivered;el('sp').textContent=orders.length-delivered;
+ const groups={};
+ orders.forEach(o=>{const t=parseSchedule(o);const key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;if(!groups[key])groups[key]={start:t.start||'99:99',end:t.end||'',label:t.label,orders:[]};groups[key].orders.push(o);});
+ const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi};
+ const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
+ let p='';
+ sorted.forEach(gr=>{const sums={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0};gr.orders.forEach(o=>fs.forEach(f=>sums[f]+=Number(o[f])||0));const gt=fs.reduce((a,f)=>a+sums[f],0);p+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3><div style="overflow:auto"><table><tr><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th><th>Total</th></tr><tr><td><b>'+sums.pollo+'</b></td><td><b>'+sums.puerco+'</b></td><td><b>'+sums.rajas+'</b></td><td><b>'+sums.espinacas+'</b></td><td><b>'+sums.pina+'</b></td><td><b>'+sums.fresa+'</b></td><td><b>'+gt+'</b></td></tr></table></div></div>';});
+ const grand={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0};
+ orders.forEach(o=>fs.forEach(f=>grand[f]+=Number(o[f])||0));
+ const finalTotal=fs.reduce((a,f)=>a+grand[f],0);
+ if(orders.length)p+='<div class="card" style="border:2px solid currentColor"><h2 style="margin-top:0">TOTAL FINAL</h2><div style="overflow:auto"><table><tr><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th><th>TOTAL FINAL</th></tr><tr><td><b>'+grand.pollo+'</b></td><td><b>'+grand.puerco+'</b></td><td><b>'+grand.rajas+'</b></td><td><b>'+grand.espinacas+'</b></td><td><b>'+grand.pina+'</b></td><td><b>'+grand.fresa+'</b></td><td><b>'+finalTotal+'</b></td></tr></table></div></div>';
+ else p='<p class="muted">Todavía no hay pedidos registrados.</p>';
+ el('prod').innerHTML=p;
+ renderClients();
+ renderDesglose();
+}
+
+let chargeClientKey=null, chargeTotal=0;
+function money(v){const n=Number(v)||0;return n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
+function servedCustomers(){return clientGroups().filter(c=>c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true));}
+function cashTotals(){const served=servedCustomers();let totalCash=0;served.forEach(c=>{const qty=c.orders.reduce((a,o)=>a+total(o),0);totalCash+=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));});return {totalCash,count:served.length};}
+function openCash(){const t=cashTotals(),en=langIsEnglish();el('cashTitle').textContent=en?'Cash total':'Total efectivo';el('cashTotalLabel').textContent=en?'Total cash':'Total efectivo';el('cashOrdersLabel').textContent=en?'Paid orders':'Pedidos cobrados';el('cashTotal').textContent='$'+money(t.totalCash);el('cashOrders').textContent=t.count;el('cashModal').classList.add('show');}
+function closeCash(){el('cashModal').classList.remove('show');}
+function openCharge(){
+ el('chargeLookupControls').style.display='block';
+ el('chargeSearch').value='';el('chargePreview').innerHTML='';el('chargeModal').classList.add('show');
+ setTimeout(()=>el('chargeSearch').focus(),50);
+}
+function closeCharge(){el('chargeModal').classList.remove('show');el('chargeLookupControls').style.display='block';el('chargeSearch').value='';el('chargePreview').innerHTML='';chargeClientKey=null;}
+function closePayment(){el('paymentModal').classList.remove('show');chargeClientKey=null;chargeTotal=0;el('paymentBox').style.display='none';el('amountReceived').value='';el('changeResult').textContent='';}
+function findChargeCustomer(){
+ const q=el('chargeSearch').value.trim(); if(!q){el('chargeSearch').focus();return;}
+ const needle=q.toLowerCase().replace(/\s+/g,' '), phoneNeedle=q.replace(/\D/g,'');
+ const matches=clientGroups().filter(c=>{const served=c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true);if(served)return false;const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');const phone=String(c.phone||'').replace(/\D/g,'');return name.includes(needle)||(phoneNeedle&&phone.includes(phoneNeedle));});
+ if(!matches.length){el('chargePreview').innerHTML='<div class="card" style="margin:0"><p style="margin:0">'+(langIsEnglish()?'Customer not found.':'El cliente que buscas no está registrado.')+'</p></div>';return;}
+ if(matches.length===1){showChargeCustomer(matches[0].key);return;}
+ const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div></div>';
+}
+function showChargeCustomer(encodedKey){
+ const key=decodeURIComponent(encodedKey),c=clientGroups().find(x=>x.key===key);if(!c)return;
+ if(c.orders.length && c.orders.every(o=>o.paid===true)){
+   const en=langIsEnglish();
+   el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(
+     en?'This customer has already been paid.':'Este cliente ya está pagado.'
+   )+'</b></div>';
+   return;
+ }
+ chargeClientKey=key;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=0;
+ el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(langIsEnglish()?'Customer information':'Datos del cliente')+'</b><p style="margin:10px 0 4px"><b>'+(langIsEnglish()?'Name':'Nombre')+':</b> '+c.name+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Phone':'Teléfono')+':</b> '+(c.phone|| (langIsEnglish()?'No phone':'Sin teléfono'))+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+'</p></div><button type="button" class="primary" style="width:100%;margin-top:10px" onclick="openPaymentForCustomer()">'+(langIsEnglish()?'Continue':'Continuar')+'</button>';
+}
+function openPaymentForCustomer(){
+ if(!chargeClientKey)return;const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;
+ const qty=c.orders.reduce((a,o)=>a+total(o),0);el('paymentCustomerInfo').innerHTML='<b>'+(langIsEnglish()?'Customer':'Cliente')+':</b> '+c.name+'<br><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty;
+ el('pricePerDozen').value=String(PRICE_PER_DOZEN);el('pricePerDozen').readOnly=true;el('amountReceived').value='';el('changeResult').textContent='';el('chargeModal').classList.remove('show');el('paymentModal').classList.add('show');applyChargePrice();
+}
+function applyChargePrice(){
+ const price=PRICE_PER_DOZEN;el('pricePerDozen').value=String(PRICE_PER_DOZEN);
+ const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=Number((qty/12*price).toFixed(2));
+ el('paymentTotal').textContent=money(chargeTotal);el('paymentBox').style.display='block';el('amountReceived').focus();updateChange();
+}
+function updateChange(){
+ if(!el('paymentBox')||el('paymentBox').style.display==='none')return;const received=Number(el('amountReceived').value);if(!Number.isFinite(received)||el('amountReceived').value===''){el('changeResult').textContent='';return;}
+ const diff=received-chargeTotal;const en=langIsEnglish();el('changeResult').textContent=diff>=0?((en?'Change':'Cambio')+': $'+money(diff)):((en?'Amount due':'Falta dinero')+': $'+money(Math.abs(diff)));
+}
+function confirmCharge(){
+ if(!chargeClientKey)return;const received=Number(el('amountReceived').value);if(!Number.isFinite(received)){el('amountReceived').focus();return;}if(received<chargeTotal){updateChange();return;}
+ let paymentStored=false;
+ orders.forEach(o=>{if(orderClientKey(o)===chargeClientKey){o.paid=true;o.delivered=true;if(!paymentStored){o.paymentTotal=Number(chargeTotal.toFixed(2));o.cashReceivedTotal=Number(received.toFixed(2));paymentStored=true;}else{o.paymentTotal=0;o.cashReceivedTotal=0;}}});save();closePayment();render();alert(langIsEnglish()?'Payment completed ✓':'Cobro realizado ✓');
+}
+document.querySelectorAll('#pricePerDozen,#amountReceived').forEach(input=>{input.addEventListener('focus',()=>{input.select();});});
+function updateSeasonResetLanguage(){
+ const en=langIsEnglish();
+ const set=(id,txt)=>{const x=el(id);if(x)x.textContent=txt;};
+ set('seasonResetTitle',en?'⚠️ New season':'⚠️ Nueva temporada');
+ set('seasonResetText',en?'When you confirm, all system records will be deleted: orders, pending orders, modification requests, trash records, and SMS records. The counters will return to zero.':'Al confirmar se eliminarán todos los registros del sistema: órdenes, pedidos pendientes, modificaciones, papelera y registros de SMS. Los contadores volverán a cero.');
+ set('seasonResetCancel',en?'Cancel':'Cancelar');
+ set('seasonResetConfirm',en?'Confirm':'Confirmar');
+}
+function openSeasonReset(){
+ updateSeasonResetLanguage();
+ el('seasonResetMsg').textContent='';
+ el('seasonResetModal').classList.add('show');
+}
+function closeSeasonReset(){el('seasonResetModal').classList.remove('show');}
+async function performSeasonReset(){
+ const en=langIsEnglish();
+ const msg=el('seasonResetMsg');
+ msg.textContent=en?'Resetting…':'Reiniciando…';
+ const btn=el('seasonResetConfirm');
+ if(btn)btn.disabled=true;
+ try{
+   const {data,error}=await supabaseClient.rpc('tamales_reset_season');
+   if(error)throw error;
+   orders=[];
+   localStorage.setItem('tamales_orders','[]');
+   publicPendingOrders=[];publicPendingIndex=0;
+   publicModificationRequests=[];publicModificationIndex=0;
+   publicPendingCount=0;publicModificationCount=0;
+   closeSeasonReset();
+   await startCloudSession(currentUser);
+   render();
+   alert(en?'New season started. All records were deleted and counters were reset ✓':'Nueva temporada iniciada. Todos los registros fueron eliminados y los contadores volvieron a cero ✓');
+ }catch(err){
+   console.error(err);
+   msg.textContent=en?'The reset could not be completed. No changes were made.':'No se pudo completar el reinicio. No se realizaron cambios.';
+ }finally{if(btn)btn.disabled=false;}
+}
+
+async function openTrash(){
+  el('trashModal').classList.add('show');
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+}
+function closeTrash(){el('trashModal').classList.remove('show');el('trashDetail').innerHTML='';}
+async function renderTrash(){
+  const box=el('trashList'); if(!box)return;
+  box.innerHTML='<p class="muted">'+(langIsEnglish()?'Loading trash…':'Cargando papelera…')+'</p>';
+  if(!currentUser){box.innerHTML='<p class="muted">'+(langIsEnglish()?'Sign in to view the trash.':'Inicia sesión para ver la papelera.')+'</p>';return;}
+  const {data,error}=await supabaseClient.from('tamales_deleted_customers').select('id,customer_name,phone,source_section,orders,deleted_at').eq('owner_user_id',currentUser.id).order('deleted_at',{ascending:false});
+  if(error){console.error(error);box.innerHTML='<p class="muted">'+(langIsEnglish()?'The trash could not be loaded.':'No se pudo cargar la papelera.')+'</p>';return;}
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){box.innerHTML='<p class="muted">'+(langIsEnglish()?'The trash is empty.':'La papelera está vacía.')+'</p>';return;}
+  window.trashRecords=rows;
+  box.innerHTML=rows.map(r=>'<button type="button" class="card" style="width:100%;text-align:left;margin:7px 0;padding:11px;box-shadow:none;border:1px solid #eadfd7" onclick="showTrashDetail('+Number(r.id)+')"><b>'+escapeHtml(r.customer_name||'—')+'</b><span class="muted" style="margin-left:8px">'+escapeHtml(r.phone||'—')+'</span></button>').join('');
+}
+function showTrashDetail(id){
+  const r=(window.trashRecords||[]).find(x=>Number(x.id)===Number(id)); if(!r)return;
+  const en=langIsEnglish(), os=Array.isArray(r.orders)?r.orders:[];
+  const sums={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0}; os.forEach(o=>fs.forEach(f=>sums[f]+=Number(o[f])||0));
+  const qty=fs.reduce((a,f)=>a+sums[f],0);
+  const schedule=[...new Set(os.map(o=>parseSchedule(o).label).filter(Boolean))].join('<br>')||'—';
+  const dates=[...new Set(os.map(o=>o.date).filter(Boolean))].join(', ')||'—';
+  const served=os.length>0&&os.every(o=>o.delivered===true);
+  const paid=os.length>0&&os.every(o=>o.paid===true);
+  const state=served?(en?'➜ Served':'➜ Despachado'):(en?'— Not served':'— No despachado');
+  const L=en?{info:'Customer information',name:'Name',phone:'Phone',date:'Date',schedule:'Schedule',order:'Order',total:'Total tamales',paid:'Paid',delivered:'Delivered',source:'Original section',close:'Close',restore:'Restore',delete:'Delete permanently',confirm:'Permanently delete this record? This cannot be undone.'}:{info:'Información del cliente',name:'Nombre',phone:'Teléfono',date:'Fecha',schedule:'Horario',order:'Orden',total:'Total de tamales',paid:'Pagado',delivered:'Despachado',source:'Sección original',close:'Cerrar',restore:'Restaurar',delete:'Eliminar',confirm:'¿Eliminar definitivamente este registro? Esta acción no se puede deshacer.'};
+  const flavors=fs.filter(f=>(Number(sums[f])||0)>0).map(f=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+escapeHtml(names[f])+'</span><b>'+sums[f]+'</b></div>').join('')||'<span class="muted">—</span>';
+  el('trashDetail').innerHTML='<div class="card" style="margin:0;border:1px solid #eadfd7"><h3 style="margin-top:0">'+L.info+'</h3><p><b>'+L.name+':</b> '+escapeHtml(r.customer_name||'—')+'</p><p><b>'+L.phone+':</b> '+escapeHtml(r.phone||'—')+'</p><p><b>'+L.date+':</b> '+dates+'</p><p><b>'+L.schedule+':</b> '+schedule+'</p><p><b>'+L.source+':</b> '+(r.source_section==='clientes_despachados'?(en?'Served customers':'Clientes despachados'):(en?'Customers':'Clientes'))+'</p><div style="margin-top:10px"><b>'+L.order+':</b><div style="margin-top:6px">'+flavors+'</div><hr><b>'+L.total+': '+qty+'</b></div><p><b>'+L.paid+':</b> '+(paid?'✓':'—')+' &nbsp; <b>'+L.delivered+':</b> '+state+'</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" onclick="closeTrash()">'+L.close+'</button><button type="button" class="primary" onclick="restoreTrash('+Number(r.id)+')">↩️ '+L.restore+'</button><button type="button" class="primary" onclick="permanentlyDeleteTrash('+Number(r.id)+')">🗑️ '+L.delete+'</button></div></div>';
+}
+async function restoreTrash(id){
+  const en=langIsEnglish();
+  if(!confirm(en?'Restore this customer to the table where it was deleted from?':'¿Restaurar este cliente en la tabla de donde fue eliminado?'))return;
+  const {data,error}=await supabaseClient.rpc('tamales_restore_customer',{p_archive_id:id});
+  if(error||data!==true){console.error(error);alert(en?'The customer could not be restored.':'No se pudo restaurar el cliente.');return;}
+  await startCloudSession(currentUser);
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+  alert(en?'Customer restored ✓':'Cliente restaurado ✓');
+}
+async function permanentlyDeleteTrash(id){
+  const en=langIsEnglish();
+  if(!confirm(en?'Permanently delete this record? This cannot be undone.':'¿Eliminar definitivamente este registro? Esta acción no se puede deshacer.'))return;
+  const {data,error}=await supabaseClient.rpc('tamales_permanently_delete_customer',{p_archive_id:id});
+  if(error||data!==true){console.error(error);alert(en?'The record could not be deleted.':'No se pudo eliminar el registro.');return;}
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+  alert(en?'Record permanently deleted ✓':'Registro eliminado definitivamente ✓');
+}
+async function archiveAndDeleteCustomers(keys){
+  const selected=clientGroups().filter(c=>keys.includes(c.key)); if(!selected.length)return;
+  const en=langIsEnglish();
+  for(const c of selected){
+    const served=c.orders.length>0&&c.orders.every(o=>o.paid===true&&o.delivered===true);
+    const source=served?'clientes_despachados':'clientes';
+    const {error}=await supabaseClient.rpc('tamales_archive_customer',{p_customer_name:c.name||'',p_phone:c.phone||'',p_source_section:source,p_orders:c.orders});
+    if(error){console.error(error);alert(en?'The customer could not be archived. No deletion was made for that customer.':'No se pudo guardar el cliente en la papelera. No se eliminó ese cliente.');return false;}
+  }
+  // Synchronize local state after the archive RPC. Restarting the cloud session here
+  // could re-upload stale local orders when the cloud becomes empty.
+  const selectedKeys=new Set(selected.map(c=>c.key));
+  orders=orders.filter(o=>!selectedKeys.has((o.phone||o.name).trim().toLowerCase()));
+  localStorage.setItem('tamales_orders',JSON.stringify(orders));
+  await cloudSave();
+  return true;
+}
+async function deleteSelectedClientsNow(){
+ const keys=window.pendingDeleteKeys||[]; if(!keys.length)return;
+ const ok=await archiveAndDeleteCustomers(keys); if(!ok)return;
+ closeDeleteClient();render();alert(langIsEnglish()?'Customer(s) moved to trash ✓':'Cliente(s) enviados a la papelera ✓');window.pendingDeleteKeys=[];
+}
+async function deleteOneClientNow(encodedKey){
+ const key=decodeURIComponent(String(encodedKey||''));
+ // Re-read the current groups immediately before deleting so the final row is not lost
+ // if the table was re-rendered after the selection was made.
+ const currentGroups=clientGroups();
+ const c=currentGroups.find(x=>String(x.key)===String(key)); if(!c)return;
+ const liveKey=c.key;
+ const ok=await archiveAndDeleteCustomers([liveKey]); if(!ok)return;
+ closeDeleteClient();render();alert(langIsEnglish()?'Customer moved to trash ✓':'Cliente enviado a la papelera ✓');
+}
+
+render();
+initCloud();
+</script>
+<script>
+(function(){
+  // Safe bilingual message layer: does not modify authentication/session code.
+  const originalAlert=window.alert;
+  const originalConfirm=window.confirm;
+  const msg={
+    es:{
+      enterTimes:'Escribe la hora desde y hasta.',
+      endAfter:'La hora final debe ser después de la inicial.',
+      addTamale:'Agrega al menos un tamal.',
+      deleteConfirm:(n)=>'¿Eliminar definitivamente a '+n+' y todos sus pedidos?',
+      deleted:'Cliente eliminado ✓',
+      updated:'Información del pedido actualizada ✓',
+      selectCustomer:'Selecciona un cliente:',
+      deleteSearch:'Escribe el nombre o número de teléfono del cliente que deseas eliminar.'
+    },
+    en:{
+      enterTimes:'Enter the start and end times.',
+      endAfter:'The end time must be after the start time.',
+      addTamale:'Add at least one tamale.',
+      deleteConfirm:(n)=>'Permanently delete '+n+' and all of their orders?',
+      deleted:'Customer deleted ✓',
+      updated:'Order information updated ✓',
+      selectCustomer:'Select a customer:',
+      deleteSearch:'Enter the name or phone number of the customer you want to delete.'
+    }
+  };
+  function T(){return (localStorage.getItem('tamales_language')||'es')==='en'?msg.en:msg.es;}
+  window.__tamalesMsg=msg; window.__tamalesT=T;
+  window.alert=function(text){
+    const t=T(), map={
+      'Escribe la hora desde y hasta.':t.enterTimes,
+      'La hora final debe ser después de la inicial.':t.endAfter,
+      'Agrega al menos un tamal.':t.addTamale,
+      'Selecciona al menos un cliente.':T().selectCustomer,
+      'Cliente eliminado ✓':t.deleted,
+      'Información del pedido actualizada ✓':t.updated,
+      'Pedido y cliente guardados ✓':T()===msg.en?'Order and customer saved ✓':'Pedido y cliente guardados ✓',
+      'Este cliente ya está pagado.':T()===msg.en?'This customer has already been paid.':'Este cliente ya está pagado.'
+    };
+    return originalAlert.call(window,map[text]||text);
+  };
+  window.confirm=function(text){
+    const t=T();
+    if(typeof text==='string' && text.startsWith('¿Eliminar definitivamente a ')) {
+      const m=text.match(/^¿Eliminar definitivamente a (.+) y todos sus pedidos\?$/);
+      if(m) text=t.deleteConfirm(m[1]);
+      const mm=text.match(/^¿Eliminar definitivamente a (\d+) cliente\(s\) y todos sus pedidos\?\n\n([\s\S]*)$/);
+      if(mm) text=t===msg.en?'Permanently delete '+mm[1]+' customer(s) and all of their orders?\n\n'+mm[2]:text;
+    }
+    return originalConfirm.call(window,text);
+  };
+})();
+</script>
+<script>
+(function(){
+  const picker=document.getElementById('languagePicker');
+  const main=document.getElementById('languageMain');
+  if(!picker||!main)return;
+
+  let lang=localStorage.getItem('tamales_language')||'es';
+  let applying=false;
+
+  const navES=['Inicio','Clientes','Desglose por hora','Desglose por docena','Clientes despachados'];
+  const navEN=['Home','Customers','Hourly breakdown','Dozen breakdown','Served customers'];
+
+  const pairs={
+    'Control de Tamales':'Tamales Control',
+    'Inicio':'Home','Clientes':'Customers','Resumen':'Summary',
+    'Pedidos':'Orders','Tamales':'Tamales','Entregados':'Delivered','Pendientes':'Pending',
+    'Buscar cliente':'Search customer','Buscar':'Search','Nombre o teléfono':'Name or phone',
+    'Nuevo pedido':'New order','＋ Nuevo pedido':'＋ New order','Cobrar':'Charge','💵 Cobrar':'💵 Charge','Cobrar pedido':'Charge order','Buscar cliente':'Search customer','Continuar':'Continue','Precio por docena':'Price per dozen','Aplicar':'Apply','Total':'Total','Monto recibido':'Amount received','Cambio':'Change','Falta dinero':'Amount due','Confirmar cobro':'Confirm payment','Cobro realizado ✓':'Payment completed ✓',
+    'Desglose por hora':'Hourly breakdown','Desglose por docena':'Dozen breakdown','Clientes despachados':'Served customers','Completados':'Served customers','Amount paid':'Amount paid','Cantidad pagada':'Amount paid',
+    'Desglose por docenas':'Dozen breakdown',
+    'Modificar pedido':'Edit order','✎ Modificar pedido':'✎ Edit order',
+    'Eliminar cliente':'Delete customer','− Eliminar cliente':'− Delete customer',
+    'Modificar':'Edit','Eliminar':'Delete','Papelera':'Trash','Restaurar':'Restore','Eliminar definitivamente':'Delete permanently',
+    'Nombre':'Name','Cliente':'Name','Teléfono':'Phone','Horario':'Schedule',
+    'Horario de entrega':'Delivery schedule','Fecha':'Date','Desde':'From','Hasta':'To',
+    'Pollo':'Chicken','Puerco':'Pork','Rajas':'Rajas','Espinacas':'Spinach','Piña':'Pineapple','Fresa':'Strawberry',
+    'Total tamales':'Total tamales','Estado':'Status','Pagado':'Paid',
+    'ID orden':'Order ID','Presentación':'Presentation','Guardar':'Save','Guardar pedido':'Save order','Cancelar':'Cancel','Aceptar':'OK',
+    'Cliente ya registrado':'Customer already registered','Agregar de todos modos':'Add anyway',
+    'Cuenta':'Account','Salir':'Sign out','Correo electrónico':'Email','Contraseña':'Password',
+    'Iniciar sesión':'Sign in','Crear cuenta':'Create account','Crear cuenta nueva':'Create new account',
+    'Ya tengo una cuenta':'I already have an account','¿Olvidaste tu contraseña?':'Forgot your password?',
+    'Nueva contraseña':'New password','Repite la contraseña':'Repeat password','Guardar nueva contraseña':'Save new password',
+    'Cliente no registrado':'Customer not found','Cliente encontrado':'Customer found',
+    'Selecciona un cliente':'Select a customer','Selecciona la fecha.':'Select a date.',
+    'Escribe el nombre del cliente.':'Enter the customer name.',
+    'Escribe un nombre o teléfono.':'Enter a name or phone number.',
+    'Escribe primero tu correo electrónico.':'Enter your email address first.',
+    'Escribe la hora desde y hasta.':'Enter the start and end times.',
+    'Escribe el nombre o número de teléfono del cliente que deseas modificar.':'Enter the name or phone number of the customer you want to edit.',
+    'Escribe el nombre del cliente que deseas eliminar.':'Enter the name of the customer you want to delete.',
+    'Datos del cliente':'Customer information','ID orden:':'Order ID:','Cliente:':'Customer:','Teléfono:':'Phone:',
+    'Pedidos registrados:':'Registered orders:','Total de tamales:':'Total tamales:',
+    '⚠ Se eliminará esta orden.':'⚠ Deleting this customer will also delete all of their orders.',
+    'Eliminar definitivamente':'Delete permanently','Continuar':'Continue',
+    'Encontré varios clientes:':'I found several customers:','selecciona uno o más para eliminar.':'select one or more to delete.',
+    'Sin teléfono':'No phone','Selecciona al menos un cliente.':'Select at least one customer.',
+    'El cliente que buscas no está registrado.':'The customer you are looking for is not registered.',
+    'Información del cliente actualizada ✓':'Customer information updated ✓',
+    'Información del pedido actualizada ✓':'Order information updated ✓',
+    'Pedido y cliente guardados ✓':'Order and customer saved ✓',
+    'Cliente eliminado ✓':'Customer deleted ✓','Cliente(s) eliminado(s) ✓':'Customer(s) deleted ✓',
+    'Selecciona al menos un cliente.':'Select at least one customer.',
+    'coincide por nombre':'matches by name','coincide por teléfono':'matches by phone',
+    'Existe uno o más clientes registrados con ese nombre o número de teléfono.':'One or more customers are already registered with that name or phone number.',
+    'Clientes encontrados:':'Customers found:','¿Deseas agregar este pedido de todos modos?':'Do you want to add this order anyway?',
+    'Agrega al menos un tamal.':'Add at least one tamale.',
+    'La hora final debe ser después de la inicial.':'The end time must be after the start time.',
+    'La contraseña debe tener al menos 6 caracteres.':'The password must be at least 6 characters.',
+    'Las contraseñas no coinciden.':'The passwords do not match.',
+    'Conectando…':'Connecting…','Guardando…':'Saving…','Preparando recuperación de contraseña…':'Preparing password recovery…',
+    'Enviando correo de recuperación…':'Sending recovery email…','Error al sincronizar:':'Sync error:',
+    'No se pudo iniciar la sesión.':'Could not sign in.','Sin horario':'No schedule',
+    'Docena':'Dozen','1/2 docena':'1/2 dozen','Sueltos':'Loose',
+    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL',
+    'Cloud':'Cloud'
+  };
+
+  function translateText(t){
+    const k=t.trim();
+    return Object.prototype.hasOwnProperty.call(pairs,k)?pairs[k]:null;
+  }
+
+  function remember(el){
+    if(el.dataset.langEs!==undefined)return;
+    const t=el.textContent.trim();
+    const en=translateText(t);
+    if(en!==null){el.dataset.langEs=t;el.dataset.langEn=en;}
+  }
+
+  const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
+
+  function translateDirectTextNodes(el){
+    if(!el || el.closest('#languagePicker') || el.closest('td'))return;
+    for(const node of Array.from(el.childNodes)){
+      if(node.nodeType!==Node.TEXT_NODE)continue;
+      const raw=node.nodeValue||'', trimmed=raw.trim();
+      if(!trimmed)continue;
+      const replacement=lang==='en'?(pairs[trimmed]||trimmed):(reversePairs[trimmed]||trimmed);
+      if(replacement!==trimmed){
+        const start=raw.indexOf(trimmed), end=start+trimmed.length;
+        node.nodeValue=raw.slice(0,start)+replacement+raw.slice(end);
+      }
+    }
+  }
+
+  function scan(root=document){
+    root.querySelectorAll('body *').forEach(el=>{
+      if(el.closest('#languagePicker'))return;
+      if(el.closest('td'))return; // customer/order data stays unchanged
+      if(el.matches('input,textarea,select')){
+        const p=el.getAttribute('placeholder');
+        if(p && el.dataset.langPlaceholderEs===undefined){
+          const en=translateText(p);
+          if(en!==null){el.dataset.langPlaceholderEs=p;el.dataset.langPlaceholderEn=en;}
+        }
+        return;
+      }
+      if(el.matches('th'))remember(el);
+      if(el.children.length===0)remember(el);
+      translateDirectTextNodes(el);
+      const aria=el.getAttribute('aria-label');
+      if(aria && el.dataset.langAriaEs===undefined){
+        const en=translateText(aria);
+        if(en!==null){el.dataset.langAriaEs=aria;el.dataset.langAriaEn=en;}
+      }
+    });
+  }
+
+  function apply(){
+    applying=true;
+    scan();
+    document.querySelectorAll('nav button').forEach((btn,i)=>{
+      if(i<navES.length)btn.textContent=lang==='en'?navEN[i]:navES[i];
+    });
+    document.querySelectorAll('[data-lang-es]').forEach(el=>{
+      if(el.closest('#languagePicker')||el.closest('tbody'))return;
+      el.textContent=lang==='en'?el.dataset.langEn:el.dataset.langEs;
+    });
+    document.querySelectorAll('[data-lang-placeholder-es]').forEach(el=>{
+      el.placeholder=lang==='en'?el.dataset.langPlaceholderEn:el.dataset.langPlaceholderEs;
+    });
+    document.querySelectorAll('[data-lang-aria-es]').forEach(el=>{
+      el.setAttribute('aria-label',lang==='en'?el.dataset.langAriaEn:el.dataset.langAriaEs);
+    });
+    const modalTexts={
+      orderModalTitle:lang==='en'?'New order':'Nuevo pedido',
+      chargeTitle:lang==='en'?'Charge':'Cobrar', chargeInstruction:lang==='en'?'Enter the customer name or phone number to find the order.':'Escribe el nombre o teléfono del cliente para buscar su pedido.', chargeSearchBtn:lang==='en'?'Search customer':'Buscar cliente', pricePerDozenLabel:lang==='en'?'Price per dozen':'Precio por docena', applyPriceBtn:lang==='en'?'Apply':'Aplicar', paymentTitle:lang==='en'?'Charge order':'Cobrar pedido', paymentTotalLabel:lang==='en'?'Total':'Total', receivedLabel:lang==='en'?'Amount received':'Monto recibido', confirmPaymentBtn:lang==='en'?'Confirm payment':'Confirmar cobro', chargeBtn:lang==='en'?'💵 Charge':'💵 Cobrar',
+      orderNameLabel:lang==='en'?'Name *':'Nombre *',
+      orderPhoneLabel:lang==='en'?'Phone':'Teléfono',
+      orderDateLabel:lang==='en'?'Delivery date *':'Fecha *',
+      orderScheduleLabel:lang==='en'?'Delivery schedule':'Horario de entrega',
+      orderFromLabel:lang==='en'?'From':'Desde',
+      orderToLabel:lang==='en'?'To':'Hasta',
+      orderChickenLabel:lang==='en'?'Chicken':'Pollo',
+      orderPorkLabel:lang==='en'?'Pork':'Puerco',
+      orderRajasLabel:'Rajas',
+      orderSpinachLabel:lang==='en'?'Spinach':'Espinacas',
+      orderPineappleLabel:lang==='en'?'Pineapple':'Piña',
+      orderStrawberryLabel:lang==='en'?'Strawberry':'Fresa',
+      orderSaveButton:lang==='en'?'Save order':'Guardar pedido',
+      orderCancelButton:lang==='en'?'Cancel':'Cancelar',
+      editModalTitle:lang==='en'?'Edit order':'Modificar pedido',
+      editPhoneLabel:lang==='en'?'Phone':'Teléfono',
+      editScheduleLabel:lang==='en'?'Delivery schedule':'Horario de entrega',
+      editFromLabel:lang==='en'?'From':'Desde',
+      editToLabel:lang==='en'?'To':'Hasta',
+      editChickenLabel:lang==='en'?'Chicken':'Pollo',
+      editPorkLabel:lang==='en'?'Pork':'Puerco',
+      editRajasLabel:'Rajas',
+      editSpinachLabel:lang==='en'?'Spinach':'Espinacas',
+      editPineappleLabel:lang==='en'?'Pineapple':'Piña',
+      editStrawberryLabel:lang==='en'?'Strawberry':'Fresa',
+      editCancelButton:lang==='en'?'Cancel':'Cancelar',
+      editAcceptButton:lang==='en'?'Accept and update':'Aceptar y actualizar',
+      deleteClientTitle:lang==='en'?'Delete customer':'Eliminar cliente',
+      deleteClientInstruction:lang==='en'?'Enter the name or phone number of the customer you want to delete.':'Escribe el nombre o número de teléfono del cliente que deseas eliminar.',
+      deleteClientSearchBtn:lang==='en'?'Search customer':'Buscar cliente',
+      clientResultTitle:lang==='en'?'Customer information':'Información del cliente',
+      editClientInstruction:lang==='en'?'Enter the name or phone number of the customer you want to edit.':'Escribe el nombre o número de teléfono del cliente que deseas modificar.',
+      editClientSearchBtn:lang==='en'?'Search customer':'Buscar cliente'
+    };
+    Object.entries(modalTexts).forEach(([id,text])=>{const el=document.getElementById(id);if(el)el.textContent=text;});
+    const deleteInput=document.getElementById('deleteClientName');
+    if(deleteInput) deleteInput.placeholder=lang==='en'?'Customer name or phone number':'Nombre o teléfono del cliente';
+    const editSearch=document.getElementById('editClientSearch');
+    if(editSearch) editSearch.placeholder=lang==='en'?'Name or phone':'Nombre o teléfono';
+    const direct={
+      clientesTitle:lang==='en'?'Customers':'Clientes',
+      modifyOrderBtn:lang==='en'?'✎ Edit order':'✎ Modificar pedido',
+      deleteClientBtn:lang==='en'?'− Delete customer':'− Eliminar cliente',
+      trashBtnLabel:lang==='en'?'Trash':'Papelera',
+      trashHelp:lang==='en'?'Here you can find customers you deleted from the main tables.':'Aquí se conservan los clientes que eliminaste de las tablas principales.'
+    };
+    Object.entries(direct).forEach(([id,text])=>{const el=document.getElementById(id);if(el)el.textContent=text;});
+    main.textContent=lang==='en'?'🇺🇸 EN':'🇪🇸 ES';
+    main.setAttribute('aria-label',lang==='en'?'Change language':'Cambiar idioma');
+    document.documentElement.lang=lang==='en'?'en':'es';
+    applying=false;
+  }
+
+  scan();
+  apply();
+
+  // No observar todo el body: render() reemplaza mucho DOM y un MutationObserver aquí
+  // puede crear ciclos de traducción, ralentizar la app y dejar botones sin respuesta.
+
+  function setLang(next){
+    lang=next==='en'?'en':'es';
+    localStorage.setItem('tamales_language',lang);
+    main.setAttribute('aria-expanded','false');
+    apply();
+    if(typeof renderCompleted==='function') renderCompleted();
+    if(typeof updateSeasonResetLanguage==='function') updateSeasonResetLanguage();
+  }
+  main.addEventListener('click',()=>{ setLang(lang==='es'?'en':'es'); });
+})();
+</script>
+<div class="modal" id="cashModal"><div class="box" style="max-width:360px">
+<div class="head"><h2 id="cashTitle">Total efectivo</h2><button class="close" type="button" onclick="closeCash()">×</button></div>
+<div class="card" style="margin:0"><div id="cashTotalLabel" class="muted">Total efectivo</div>
+<div id="cashTotal" class="stat" style="font-size:28px">$0</div>
+<div style="margin-top:14px" class="muted" id="cashOrdersLabel">Pedidos cobrados</div>
+<div id="cashOrders" class="stat" style="font-size:24px">0</div></div>
+<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="primary" onclick="closeCash()">Aceptar</button></div>
+</div></div><script>
+(function(){
+ function applyModificationPaymentLanguage(){const en=document.documentElement.lang==='en';const set=(id,a,b)=>{const x=document.getElementById(id);if(x)x.textContent=en?a:b;};set('modPaymentTitle','Additional payment','Cobro adicional');set('modPaymentInfo','This order was already delivered. The modified order has an outstanding balance.','Esta orden ya fue entregada. La orden modificada tiene una cantidad pendiente.');set('modPaymentDueLabel','Amount due','Cantidad faltante');set('modReceivedLabel','Amount received','Dinero recibido');set('modPaymentBtn','Charge','Cobrar');const i=document.getElementById('modAmountReceived');if(i)i.placeholder=en?'0.00':'0.00';}
+ applyModificationPaymentLanguage();
+ new MutationObserver(applyModificationPaymentLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ document.addEventListener('click',e=>{if(e.target&&e.target.id==='languageMain')setTimeout(applyModificationPaymentLanguage,0);});
+})();
+</script>
+</body></html>
++money(paid)+'</p><p style="margin-bottom:0"><b>'+(en?'Change returned':'Cantidad devuelta')+':</b> 
+ const key=decodeURIComponent(String(encodedKey||''));
+ const c=clientGroups().find(x=>String(x.key)===String(key));
+ if(!c)return;
+ const served=c.orders.length>0&&c.orders.every(o=>o.paid===true&&o.delivered===true);
+ const en=langIsEnglish();
+ if(served){
+   alert(en?'This customer has already paid for the order and it has been delivered.':'Este cliente ya realizó el pago de su orden y fue entregada.');
+   return;
+ }
+ closeClientResult();
+ chargeClientKey=key;
+ el('chargeLookupControls').style.display='none';
+ el('chargePreview').innerHTML='';
+ el('chargeModal').classList.add('show');
+ showChargeCustomer(encodeURIComponent(key));
+}
+
+async function confirmClientResultEdit(encodedKey,id){
+ const key=decodeURIComponent(encodedKey),o=orders.find(x=>String(x.id)===String(id));
+ if(!o)return;
+ const s0=el('resultEditStart').value,s1=el('resultEditEnd').value;
+ if(!s0||!s1)return alert(langIsEnglish()?'Enter the start and end times.':'Escribe la hora desde y hasta.');
+ if(s0>=s1)return alert(langIsEnglish()?'The end time must be after the start time.':'La hora final debe ser después de la inicial.');
+ fs.forEach(f=>o[f]=Number(el('resultEdit_'+f).value)||0);
+ if(!total(o))return alert(langIsEnglish()?'Add at least one tamale.':'Agrega al menos un tamal.');
+ o.start=s0;o.end=s1;o.scheduleId='custom_'+s0+'_'+s1;o.scheduleLabel=fmt(s0)+' – '+fmt(s1);
+ if(o.publicRequestId){const {error}=await supabaseClient.from('public_order_requests').update({name:o.name,phone:o.phone,order_date:o.date,start_time:o.start,end_time:o.end,pollo:o.pollo,puerco:o.puerco,rajas:o.rajas,espinacas:o.espinacas,pina:o.pina,fresa:o.fresa,updated_at:new Date().toISOString()}).eq('id',o.publicRequestId).eq('owner_user_id',currentUser.id);if(error)return alert(langIsEnglish()?'The order could not be updated.':'No se pudo actualizar la orden.');}
+ save();closeClientResult();render();const sent=await controlSms('order_modified',o,{language:languageCode()});alert(sent?(langIsEnglish()?'Order information updated ✓':'Información del pedido actualizada ✓'):smsFailMessage());
+}
+
+function searchFromHome(){
+ const q=el('homeSearch').value.trim();
+ const en=langIsEnglish();
+ if(!q){el('homeSearchMsg').textContent=en?'Enter a name or phone number.':'Escribe un nombre o teléfono.';return;}
+ const needle=q.toLowerCase().replace(/\s+/g,' '),phoneNeedle=q.replace(/\D/g,'');
+ const matches=clientGroups().filter(c=>{
+   const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');
+   return name.includes(needle) || (phoneNeedle && phoneSearchMatch(c.phone,phoneNeedle));
+ });
+ el('homeSearch').value='';el('homeSearchMsg').textContent='';
+ if(!matches.length){
+   el('searchNotFoundModal').querySelector('h2').textContent=en?'Customer not found':'Cliente no registrado';
+   el('searchNotFoundModal').querySelector('p').textContent=en?'The customer you are looking for is not registered.':'El cliente que buscas no está registrado.';
+   el('searchNotFoundModal').querySelector('.primary').textContent=en?'OK':'Aceptar';
+   el('searchNotFoundModal').classList.add('show');return;
+ }
+ if(matches.length===1){showClientResultByKey(matches[0].key);return;}
+ el('clientResultTitle').textContent=langIsEnglish()?'Select a customer':'Selecciona un cliente';
+ el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div>';
+ el('clientResultModal').classList.add('show');
+}
+function langIsEnglish(){return document.documentElement.lang==='en';}
+function setClientStatusFromSearch(encodedKey,checked){
+ const key=decodeURIComponent(encodedKey);
+ if(!checked){
+   const c=findClientByKey(key);
+   if(c && c.orders.some(o=>o.delivered)){
+     const en=langIsEnglish();
+     const ok=window.confirm(en?'This customer is already marked as delivered. Do you want to unmark it?':'Este cliente ya está marcado como entregado. ¿Deseas desmarcarlo?');
+     if(!ok){
+       const row=el('clientResult').querySelectorAll('input')[0]; if(row)row.checked=true;
+       return;
+     }
+   }
+ }
+ orders.forEach(o=>{if(orderClientKey(o)===key)o.delivered=!!checked;});
+ save();
+ const c=clientGroups().find(x=>x.key===key);
+ if(c){const all=c.orders.length>0&&c.orders.every(o=>o.delivered);const row=el('clientResult').querySelectorAll('input')[0];if(row)row.checked=all;}
+ updateStats();
+ const clientRow=el('client-'+encodeURIComponent(key));
+ if(clientRow){const cb=clientRow.querySelectorAll('input[type=checkbox]')[0];if(cb)cb.checked=checked;}
+}
+function setClientPaidFromSearch(encodedKey,checked){
+ const key=decodeURIComponent(encodedKey);
+ if(!checked){
+   const c=findClientByKey(key);
+   if(c && c.orders.some(o=>o.paid===true)){
+     const en=langIsEnglish();
+     const ok=window.confirm(en?'This customer is already marked as paid. Do you want to unmark it?':'Este cliente ya está marcado como pagado. ¿Deseas desmarcarlo?');
+     if(!ok){
+       const row=el('clientResult').querySelectorAll('input')[1]; if(row)row.checked=true;
+       return;
+     }
+   }
+ }
+ orders.forEach(o=>{if(orderClientKey(o)===key)o.paid=!!checked;});
+ save();
+ const c=clientGroups().find(x=>x.key===key);
+ if(c){const all=c.orders.length>0&&c.orders.every(o=>o.paid===true);const row=el('clientResult').querySelectorAll('input')[1];if(row)row.checked=all;}
+ const clientRow=el('client-'+encodeURIComponent(key));
+ if(clientRow){const cb=clientRow.querySelectorAll('input[type=checkbox]')[1];if(cb)cb.checked=checked;}
+}
+
+function renderDesglose(){
+ const groups={};
+ orders.forEach(o=>{
+   const t=parseSchedule(o);
+   const key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;
+   if(!groups[key])groups[key]={start:t.start||'99:99',end:t.end||'',label:t.label,orders:[]};
+   groups[key].orders.push(o);
+ });
+ const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi;};
+ const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
+ let d='';
+ sorted.forEach(gr=>{
+   const dozens={},halves={},loose={};
+   fs.forEach(f=>{dozens[f]=0;halves[f]=0;loose[f]=0;});
+
+   // Primero se desglosa CADA cliente y después se suman sus presentaciones.
+   // Así, dos clientes con 6 cada uno producen 2 medias docenas,
+   // en lugar de convertirse en una sola docena.
+   gr.orders.forEach(o=>fs.forEach(f=>{
+     const q=Math.max(0,Number(o[f])||0);
+     dozens[f]+=Math.floor(q/12);
+     const rem=q%12;
+     halves[f]+=Math.floor(rem/6);
+     loose[f]+=rem%6;
+   }));
+
+   d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3><div style="overflow:auto"><table><tr><th>Presentación</th><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th></tr>';
+   const addRow=(label,data)=>{
+     d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+data[f]+'</td>').join('')+'</tr>';
+   };
+   addRow('Docena',dozens);
+   addRow('1/2 docena',halves);
+   addRow('Sueltos',loose);
+   d+='</table></div></div>';
+ });
+ if(!orders.length)d='<p class="muted">Todavía no hay pedidos registrados.</p>';
+ el('desgloseContent').innerHTML=d;
+}
+
+function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
+function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
+let publicPendingOrders=[];let publicPendingIndex=0;
+let publicModificationRequests=[];let publicModificationIndex=0;
+function renderPublicPendingButton(){ const wrap=el('publicPendingWrap'); if(wrap)wrap.innerHTML=''; }
+function renderPublicModificationButton(){
+ const wrap=el('publicModificationWrap');if(wrap)wrap.innerHTML='';
+}
+function closePublicOrders(){el('publicOrdersModal').classList.remove('show');}
+function closePublicModifications(){el('publicModificationsModal').classList.remove('show');}
+async function loadPublicPendingOrders(){
+ // Pausado temporalmente: no leer ni procesar las colas de confirmación/modificación.
+ publicPendingOrders=[];publicPendingIndex=0;
+ publicModificationRequests=[];publicModificationIndex=0;
+ renderPublicPendingButton();renderPublicModificationButton();
+}
+function renderPublicPendingOrder(){
+ const o=publicPendingOrders[publicPendingIndex],box=el('publicOrderContent');if(!box)return;
+ if(!o){box.innerHTML='<div class="card" style="margin:0;text-align:center"><div style="font-size:42px">✅</div><h3>'+(langIsEnglish()?'No more orders to confirm':'No hay más pedidos por confirmar')+'</h3><button type="button" class="primary" onclick="closePublicOrders()">'+(langIsEnglish()?'Close':'Cerrar')+'</button></div>';return;}
+ const en=langIsEnglish(),names=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'},qty=fs.reduce((a,f)=>a+(Number(o[f])||0),0);
+ let flavors=fs.filter(f=>(Number(o[f])||0)>0).map(f=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+names[f]+'</span><b>'+o[f]+'</b></div>').join('');
+ box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(en?'Order #':'Pedido #')+o.id+'</b><span class="muted">'+(publicPendingIndex+1)+' / '+publicPendingOrders.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Name':'Nombre')+':</b> '+escapeHtml(o.name)+'</div><div style="margin-top:7px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(o.phone||'—')+'</div><div style="margin-top:7px"><b>'+(en?'Date':'Fecha')+':</b> '+o.order_date+'</div><div style="margin-top:7px"><b>'+(en?'Schedule':'Horario')+':</b> '+fmt(o.start_time)+' – '+fmt(o.end_time)+'</div><div style="margin-top:12px"><b>'+(en?'Flavors and quantities':'Sabores y cantidades')+':</b><div style="margin-top:6px">'+flavors+'</div></div>'+(o.customer_message?'<div class="notice" style="margin-top:10px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(o.customer_message)+'</div></div>':'')+'<div class="total" style="margin-top:10px"><div><span>'+(en?'Total tamales':'Total de tamales')+':</span> '+qty+'</div><div style="margin-top:5px"><span>'+(en?'Total to pay':'Total a pagar')+':</span> $'+moneyForPublic(qty)+'</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'rejected\')">❌ '+(en?'Reject':'Rechazar')+'</button><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'confirmed\')">✅ '+(en?'Accept':'Aceptar')+'</button></div>';
+}
+function openPublicOrders(){publicPendingIndex=0;renderPublicPendingOrder();el('publicOrdersModal').classList.add('show');}
+async function processPublicOrder(status){
+ console.info('La confirmación/rechazo de pedidos está pausada temporalmente.');return;
+ const o=publicPendingOrders[publicPendingIndex];if(!o||!currentUser)return;const en=langIsEnglish();
+ try{
+  const {error}=await supabaseClient.from('public_order_requests').update({status,updated_at:new Date().toISOString()}).eq('id',o.id).eq('owner_user_id',currentUser.id).eq('status','pending');if(error)throw error;
+  let localId=null;
+  if(status==='confirmed'){
+   const existing=orders.find(x=>Number(x.publicRequestId)===Number(o.id));
+   localId=existing?Number(existing.id):Number(o.id);
+   if(!existing){const order={id:localId,publicRequestId:Number(o.id),createdAt:new Date().toISOString(),name:o.name,phone:o.phone,date:o.order_date,scheduleId:'public_'+o.start_time+'_'+o.end_time,scheduleLabel:fmt(o.start_time)+' – '+fmt(o.end_time),start:o.start_time,end:o.end_time,notes:'Pedido recibido desde ABI\'S TAMALES',publicCustomerMessage:o.customer_message||'',delivered:false,paid:false,paymentTotal:0,cashReceivedTotal:0};fs.forEach(f=>order[f]=Number(o[f])||0);orders.push(order);save();}
+  }
+  publicPendingOrders.splice(publicPendingIndex,1);if(publicPendingIndex>=publicPendingOrders.length)publicPendingIndex=Math.max(0,publicPendingOrders.length-1);render();renderPublicPendingButton();renderPublicPendingOrder();
+  const sent=await controlSms(status==='confirmed'?'public_confirmed':'public_rejected',null,{public_order_id:Number(o.id),local_order_id:localId});
+  if(!sent)alert(smsFailMessage());
+ }catch(e){alert(en?'We could not process this order. Please try again.':'No pudimos procesar este pedido. Intenta nuevamente.');console.error(e)}
+}
+function renderPublicModification(){
+ const r=publicModificationRequests[publicModificationIndex],box=el('publicModificationContent');if(!box)return;
+ if(!r){box.innerHTML='<div class="card" style="margin:0;text-align:center"><div style="font-size:42px">✅</div><h3>'+ (langIsEnglish()?'No more changes to review':'No hay más cambios por revisar') +'</h3><button type="button" class="primary" onclick="closePublicModifications()">'+(langIsEnglish()?'Close':'Cerrar')+'</button></div>';return;}
+ const en=langIsEnglish(),names=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
+ const row=(f,label)=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+label+'</span><b>'+r['old_'+f]+'</b></div>';
+ const oldQty=fs.reduce((a,f)=>a+(Number(r['old_'+f])||0),0),newQty=fs.reduce((a,f)=>a+(Number(r['new_'+f])||0),0);
+ box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+(en?'Modification #':'Modificación #')+r.id+'</b><span class="muted">'+(publicModificationIndex+1)+' / '+publicModificationRequests.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Customer':'Cliente')+':</b> '+escapeHtml(r.name)+'</div><div style="margin-top:6px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(r.phone)+'</div><div style="margin-top:6px"><b>'+(en?'Date':'Fecha')+':</b> '+r.order_date+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><div style="padding:12px;border:1px solid #eadfd7;border-radius:14px;background:#fffaf7"><b>'+(en?'PREVIOUS ORDER':'ORDEN ANTERIOR')+'</b><div style="margin-top:8px">'+fmt(r.old_start_time)+' – '+fmt(r.old_end_time)+'</div>'+fs.map(f=>row(f,names[f])).join('')+'<hr><b>'+ (en?'Total':'Total') +': '+oldQty+'</b></div><div style="padding:12px;border:1px solid #eadfd7;border-radius:14px;background:#f9f5ff"><b>'+(en?'NEW MODIFICATION':'NUEVA MODIFICACIÓN')+'</b><div style="margin-top:8px">'+fmt(r.new_start_time)+' – '+fmt(r.new_end_time)+'</div>'+fs.map(f=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+names[f]+'</span><b>'+r['new_'+f]+'</b></div>').join('')+'<hr><b>Total: '+newQty+'</b></div></div>'+(r.message?'<div class="notice" style="margin-top:12px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(r.message)+'</div></div>':'')+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" onclick="processPublicModification(\'rejected\')">❌ '+(en?'Reject modification':'Rechazar modificación')+'</button><button type="button" class="primary" onclick="processPublicModification(\'approved\')">✅ '+(en?'Approve modification':'Aprobar modificación')+'</button></div>';
+}
+function openPublicModifications(){publicModificationIndex=0;renderPublicModification();el('publicModificationsModal').classList.add('show');}
+async function processPublicModification(action){
+ console.info('La revisión de modificaciones está pausada temporalmente.');return;
+ const r=publicModificationRequests[publicModificationIndex];if(!r||!currentUser)return;const en=langIsEnglish();
+ try{
+  const {error}=await supabaseClient.rpc('process_public_order_modification',{p_request_id:r.id,p_action:action});if(error)throw error;
+  if(action==='approved'){
+   const o=orders.find(x=>Number(x.publicRequestId)===Number(r.original_order_id));
+   if(o){o.name=r.name;o.phone=r.phone;o.date=r.order_date;o.start=r.new_start_time;o.end=r.new_end_time;o.scheduleId='public_'+r.new_start_time+'_'+r.new_end_time;o.scheduleLabel=fmt(r.new_start_time)+' – '+fmt(r.new_end_time);fs.forEach(f=>o[f]=Number(r['new_'+f])||0);save();}
+  }
+  publicModificationRequests.splice(publicModificationIndex,1);if(publicModificationIndex>=publicModificationRequests.length)publicModificationIndex=Math.max(0,publicModificationRequests.length-1);render();renderPublicModificationButton();renderPublicModification();
+  const sent=await controlSms(action==='approved'?'modification_approved':'modification_rejected',null,{modification_request_id:Number(r.id)});
+  if(!sent)alert(smsFailMessage());
+ }catch(e){alert(en?'We could not process this modification. Please try again.':'No pudimos procesar esta modificación. Intenta nuevamente.');console.error(e)}
+}
+
+
+function render(){
+ renderCompleted();
+ renderPublicPendingButton();
+ const allTotal=orders.reduce((a,o)=>a+total(o),0),delivered=orders.filter(o=>o.delivered).length;
+ el('so').textContent=orders.length;el('st').textContent=allTotal;el('sd').textContent=delivered;el('sp').textContent=orders.length-delivered;
+ const groups={};
+ orders.forEach(o=>{const t=parseSchedule(o);const key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;if(!groups[key])groups[key]={start:t.start||'99:99',end:t.end||'',label:t.label,orders:[]};groups[key].orders.push(o);});
+ const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi};
+ const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
+ let p='';
+ sorted.forEach(gr=>{const sums={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0};gr.orders.forEach(o=>fs.forEach(f=>sums[f]+=Number(o[f])||0));const gt=fs.reduce((a,f)=>a+sums[f],0);p+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3><div style="overflow:auto"><table><tr><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th><th>Total</th></tr><tr><td><b>'+sums.pollo+'</b></td><td><b>'+sums.puerco+'</b></td><td><b>'+sums.rajas+'</b></td><td><b>'+sums.espinacas+'</b></td><td><b>'+sums.pina+'</b></td><td><b>'+sums.fresa+'</b></td><td><b>'+gt+'</b></td></tr></table></div></div>';});
+ const grand={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0};
+ orders.forEach(o=>fs.forEach(f=>grand[f]+=Number(o[f])||0));
+ const finalTotal=fs.reduce((a,f)=>a+grand[f],0);
+ if(orders.length)p+='<div class="card" style="border:2px solid currentColor"><h2 style="margin-top:0">TOTAL FINAL</h2><div style="overflow:auto"><table><tr><th>Pollo</th><th>Puerco</th><th>Rajas</th><th>Espinacas</th><th>Piña</th><th>Fresa</th><th>TOTAL FINAL</th></tr><tr><td><b>'+grand.pollo+'</b></td><td><b>'+grand.puerco+'</b></td><td><b>'+grand.rajas+'</b></td><td><b>'+grand.espinacas+'</b></td><td><b>'+grand.pina+'</b></td><td><b>'+grand.fresa+'</b></td><td><b>'+finalTotal+'</b></td></tr></table></div></div>';
+ else p='<p class="muted">Todavía no hay pedidos registrados.</p>';
+ el('prod').innerHTML=p;
+ renderClients();
+ renderDesglose();
+}
+
+let chargeClientKey=null, chargeTotal=0;
+function money(v){const n=Number(v)||0;return n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
+function servedCustomers(){return clientGroups().filter(c=>c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true));}
+function cashTotals(){const served=servedCustomers();let totalCash=0;served.forEach(c=>{const qty=c.orders.reduce((a,o)=>a+total(o),0);totalCash+=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));});return {totalCash,count:served.length};}
+function openCash(){const t=cashTotals(),en=langIsEnglish();el('cashTitle').textContent=en?'Cash total':'Total efectivo';el('cashTotalLabel').textContent=en?'Total cash':'Total efectivo';el('cashOrdersLabel').textContent=en?'Paid orders':'Pedidos cobrados';el('cashTotal').textContent='$'+money(t.totalCash);el('cashOrders').textContent=t.count;el('cashModal').classList.add('show');}
+function closeCash(){el('cashModal').classList.remove('show');}
+function openCharge(){
+ el('chargeLookupControls').style.display='block';
+ el('chargeSearch').value='';el('chargePreview').innerHTML='';el('chargeModal').classList.add('show');
+ setTimeout(()=>el('chargeSearch').focus(),50);
+}
+function closeCharge(){el('chargeModal').classList.remove('show');el('chargeLookupControls').style.display='block';el('chargeSearch').value='';el('chargePreview').innerHTML='';chargeClientKey=null;}
+function closePayment(){el('paymentModal').classList.remove('show');chargeClientKey=null;chargeTotal=0;el('paymentBox').style.display='none';el('amountReceived').value='';el('changeResult').textContent='';}
+function findChargeCustomer(){
+ const q=el('chargeSearch').value.trim(); if(!q){el('chargeSearch').focus();return;}
+ const needle=q.toLowerCase().replace(/\s+/g,' '), phoneNeedle=q.replace(/\D/g,'');
+ const matches=clientGroups().filter(c=>{const served=c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true);if(served)return false;const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');const phone=String(c.phone||'').replace(/\D/g,'');return name.includes(needle)||(phoneNeedle&&phone.includes(phoneNeedle));});
+ if(!matches.length){el('chargePreview').innerHTML='<div class="card" style="margin:0"><p style="margin:0">'+(langIsEnglish()?'Customer not found.':'El cliente que buscas no está registrado.')+'</p></div>';return;}
+ if(matches.length===1){showChargeCustomer(matches[0].key);return;}
+ const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div></div>';
+}
+function showChargeCustomer(encodedKey){
+ const key=decodeURIComponent(encodedKey),c=clientGroups().find(x=>x.key===key);if(!c)return;
+ if(c.orders.length && c.orders.every(o=>o.paid===true)){
+   const en=langIsEnglish();
+   el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(
+     en?'This customer has already been paid.':'Este cliente ya está pagado.'
+   )+'</b></div>';
+   return;
+ }
+ chargeClientKey=key;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=0;
+ el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(langIsEnglish()?'Customer information':'Datos del cliente')+'</b><p style="margin:10px 0 4px"><b>'+(langIsEnglish()?'Name':'Nombre')+':</b> '+c.name+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Phone':'Teléfono')+':</b> '+(c.phone|| (langIsEnglish()?'No phone':'Sin teléfono'))+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+'</p></div><button type="button" class="primary" style="width:100%;margin-top:10px" onclick="openPaymentForCustomer()">'+(langIsEnglish()?'Continue':'Continuar')+'</button>';
+}
+function openPaymentForCustomer(){
+ if(!chargeClientKey)return;const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;
+ const qty=c.orders.reduce((a,o)=>a+total(o),0);el('paymentCustomerInfo').innerHTML='<b>'+(langIsEnglish()?'Customer':'Cliente')+':</b> '+c.name+'<br><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty;
+ el('pricePerDozen').value=String(PRICE_PER_DOZEN);el('pricePerDozen').readOnly=true;el('amountReceived').value='';el('changeResult').textContent='';el('chargeModal').classList.remove('show');el('paymentModal').classList.add('show');applyChargePrice();
+}
+function applyChargePrice(){
+ const price=PRICE_PER_DOZEN;el('pricePerDozen').value=String(PRICE_PER_DOZEN);
+ const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=Number((qty/12*price).toFixed(2));
+ el('paymentTotal').textContent=money(chargeTotal);el('paymentBox').style.display='block';el('amountReceived').focus();updateChange();
+}
+function updateChange(){
+ if(!el('paymentBox')||el('paymentBox').style.display==='none')return;const received=Number(el('amountReceived').value);if(!Number.isFinite(received)||el('amountReceived').value===''){el('changeResult').textContent='';return;}
+ const diff=received-chargeTotal;const en=langIsEnglish();el('changeResult').textContent=diff>=0?((en?'Change':'Cambio')+': $'+money(diff)):((en?'Amount due':'Falta dinero')+': $'+money(Math.abs(diff)));
+}
+function confirmCharge(){
+ if(!chargeClientKey)return;const received=Number(el('amountReceived').value);if(!Number.isFinite(received)){el('amountReceived').focus();return;}if(received<chargeTotal){updateChange();return;}
+ let paymentStored=false;
+ orders.forEach(o=>{if(orderClientKey(o)===chargeClientKey){o.paid=true;o.delivered=true;if(!paymentStored){o.paymentTotal=Number(chargeTotal.toFixed(2));o.cashReceivedTotal=Number(received.toFixed(2));paymentStored=true;}else{o.paymentTotal=0;o.cashReceivedTotal=0;}}});save();closePayment();render();alert(langIsEnglish()?'Payment completed ✓':'Cobro realizado ✓');
+}
+document.querySelectorAll('#pricePerDozen,#amountReceived').forEach(input=>{input.addEventListener('focus',()=>{input.select();});});
+function updateSeasonResetLanguage(){
+ const en=langIsEnglish();
+ const set=(id,txt)=>{const x=el(id);if(x)x.textContent=txt;};
+ set('seasonResetTitle',en?'⚠️ New season':'⚠️ Nueva temporada');
+ set('seasonResetText',en?'When you confirm, all system records will be deleted: orders, pending orders, modification requests, trash records, and SMS records. The counters will return to zero.':'Al confirmar se eliminarán todos los registros del sistema: órdenes, pedidos pendientes, modificaciones, papelera y registros de SMS. Los contadores volverán a cero.');
+ set('seasonResetCancel',en?'Cancel':'Cancelar');
+ set('seasonResetConfirm',en?'Confirm':'Confirmar');
+}
+function openSeasonReset(){
+ updateSeasonResetLanguage();
+ el('seasonResetMsg').textContent='';
+ el('seasonResetModal').classList.add('show');
+}
+function closeSeasonReset(){el('seasonResetModal').classList.remove('show');}
+async function performSeasonReset(){
+ const en=langIsEnglish();
+ const msg=el('seasonResetMsg');
+ msg.textContent=en?'Resetting…':'Reiniciando…';
+ const btn=el('seasonResetConfirm');
+ if(btn)btn.disabled=true;
+ try{
+   const {data,error}=await supabaseClient.rpc('tamales_reset_season');
+   if(error)throw error;
+   orders=[];
+   localStorage.setItem('tamales_orders','[]');
+   publicPendingOrders=[];publicPendingIndex=0;
+   publicModificationRequests=[];publicModificationIndex=0;
+   publicPendingCount=0;publicModificationCount=0;
+   closeSeasonReset();
+   await startCloudSession(currentUser);
+   render();
+   alert(en?'New season started. All records were deleted and counters were reset ✓':'Nueva temporada iniciada. Todos los registros fueron eliminados y los contadores volvieron a cero ✓');
+ }catch(err){
+   console.error(err);
+   msg.textContent=en?'The reset could not be completed. No changes were made.':'No se pudo completar el reinicio. No se realizaron cambios.';
+ }finally{if(btn)btn.disabled=false;}
+}
+
+async function openTrash(){
+  el('trashModal').classList.add('show');
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+}
+function closeTrash(){el('trashModal').classList.remove('show');el('trashDetail').innerHTML='';}
+async function renderTrash(){
+  const box=el('trashList'); if(!box)return;
+  box.innerHTML='<p class="muted">'+(langIsEnglish()?'Loading trash…':'Cargando papelera…')+'</p>';
+  if(!currentUser){box.innerHTML='<p class="muted">'+(langIsEnglish()?'Sign in to view the trash.':'Inicia sesión para ver la papelera.')+'</p>';return;}
+  const {data,error}=await supabaseClient.from('tamales_deleted_customers').select('id,customer_name,phone,source_section,orders,deleted_at').eq('owner_user_id',currentUser.id).order('deleted_at',{ascending:false});
+  if(error){console.error(error);box.innerHTML='<p class="muted">'+(langIsEnglish()?'The trash could not be loaded.':'No se pudo cargar la papelera.')+'</p>';return;}
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){box.innerHTML='<p class="muted">'+(langIsEnglish()?'The trash is empty.':'La papelera está vacía.')+'</p>';return;}
+  window.trashRecords=rows;
+  box.innerHTML=rows.map(r=>'<button type="button" class="card" style="width:100%;text-align:left;margin:7px 0;padding:11px;box-shadow:none;border:1px solid #eadfd7" onclick="showTrashDetail('+Number(r.id)+')"><b>'+escapeHtml(r.customer_name||'—')+'</b><span class="muted" style="margin-left:8px">'+escapeHtml(r.phone||'—')+'</span></button>').join('');
+}
+function showTrashDetail(id){
+  const r=(window.trashRecords||[]).find(x=>Number(x.id)===Number(id)); if(!r)return;
+  const en=langIsEnglish(), os=Array.isArray(r.orders)?r.orders:[];
+  const sums={pollo:0,puerco:0,rajas:0,espinacas:0,pina:0,fresa:0}; os.forEach(o=>fs.forEach(f=>sums[f]+=Number(o[f])||0));
+  const qty=fs.reduce((a,f)=>a+sums[f],0);
+  const schedule=[...new Set(os.map(o=>parseSchedule(o).label).filter(Boolean))].join('<br>')||'—';
+  const dates=[...new Set(os.map(o=>o.date).filter(Boolean))].join(', ')||'—';
+  const served=os.length>0&&os.every(o=>o.delivered===true);
+  const paid=os.length>0&&os.every(o=>o.paid===true);
+  const state=served?(en?'➜ Served':'➜ Despachado'):(en?'— Not served':'— No despachado');
+  const L=en?{info:'Customer information',name:'Name',phone:'Phone',date:'Date',schedule:'Schedule',order:'Order',total:'Total tamales',paid:'Paid',delivered:'Delivered',source:'Original section',close:'Close',restore:'Restore',delete:'Delete permanently',confirm:'Permanently delete this record? This cannot be undone.'}:{info:'Información del cliente',name:'Nombre',phone:'Teléfono',date:'Fecha',schedule:'Horario',order:'Orden',total:'Total de tamales',paid:'Pagado',delivered:'Despachado',source:'Sección original',close:'Cerrar',restore:'Restaurar',delete:'Eliminar',confirm:'¿Eliminar definitivamente este registro? Esta acción no se puede deshacer.'};
+  const flavors=fs.filter(f=>(Number(sums[f])||0)>0).map(f=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+escapeHtml(names[f])+'</span><b>'+sums[f]+'</b></div>').join('')||'<span class="muted">—</span>';
+  el('trashDetail').innerHTML='<div class="card" style="margin:0;border:1px solid #eadfd7"><h3 style="margin-top:0">'+L.info+'</h3><p><b>'+L.name+':</b> '+escapeHtml(r.customer_name||'—')+'</p><p><b>'+L.phone+':</b> '+escapeHtml(r.phone||'—')+'</p><p><b>'+L.date+':</b> '+dates+'</p><p><b>'+L.schedule+':</b> '+schedule+'</p><p><b>'+L.source+':</b> '+(r.source_section==='clientes_despachados'?(en?'Served customers':'Clientes despachados'):(en?'Customers':'Clientes'))+'</p><div style="margin-top:10px"><b>'+L.order+':</b><div style="margin-top:6px">'+flavors+'</div><hr><b>'+L.total+': '+qty+'</b></div><p><b>'+L.paid+':</b> '+(paid?'✓':'—')+' &nbsp; <b>'+L.delivered+':</b> '+state+'</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" onclick="closeTrash()">'+L.close+'</button><button type="button" class="primary" onclick="restoreTrash('+Number(r.id)+')">↩️ '+L.restore+'</button><button type="button" class="primary" onclick="permanentlyDeleteTrash('+Number(r.id)+')">🗑️ '+L.delete+'</button></div></div>';
+}
+async function restoreTrash(id){
+  const en=langIsEnglish();
+  if(!confirm(en?'Restore this customer to the table where it was deleted from?':'¿Restaurar este cliente en la tabla de donde fue eliminado?'))return;
+  const {data,error}=await supabaseClient.rpc('tamales_restore_customer',{p_archive_id:id});
+  if(error||data!==true){console.error(error);alert(en?'The customer could not be restored.':'No se pudo restaurar el cliente.');return;}
+  await startCloudSession(currentUser);
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+  alert(en?'Customer restored ✓':'Cliente restaurado ✓');
+}
+async function permanentlyDeleteTrash(id){
+  const en=langIsEnglish();
+  if(!confirm(en?'Permanently delete this record? This cannot be undone.':'¿Eliminar definitivamente este registro? Esta acción no se puede deshacer.'))return;
+  const {data,error}=await supabaseClient.rpc('tamales_permanently_delete_customer',{p_archive_id:id});
+  if(error||data!==true){console.error(error);alert(en?'The record could not be deleted.':'No se pudo eliminar el registro.');return;}
+  el('trashDetail').innerHTML='';
+  await renderTrash();
+  alert(en?'Record permanently deleted ✓':'Registro eliminado definitivamente ✓');
+}
+async function archiveAndDeleteCustomers(keys){
+  const selected=clientGroups().filter(c=>keys.includes(c.key)); if(!selected.length)return;
+  const en=langIsEnglish();
+  for(const c of selected){
+    const served=c.orders.length>0&&c.orders.every(o=>o.paid===true&&o.delivered===true);
+    const source=served?'clientes_despachados':'clientes';
+    const {error}=await supabaseClient.rpc('tamales_archive_customer',{p_customer_name:c.name||'',p_phone:c.phone||'',p_source_section:source,p_orders:c.orders});
+    if(error){console.error(error);alert(en?'The customer could not be archived. No deletion was made for that customer.':'No se pudo guardar el cliente en la papelera. No se eliminó ese cliente.');return false;}
+  }
+  // Synchronize local state after the archive RPC. Restarting the cloud session here
+  // could re-upload stale local orders when the cloud becomes empty.
+  const selectedKeys=new Set(selected.map(c=>c.key));
+  orders=orders.filter(o=>!selectedKeys.has((o.phone||o.name).trim().toLowerCase()));
+  localStorage.setItem('tamales_orders',JSON.stringify(orders));
+  await cloudSave();
+  return true;
+}
+async function deleteSelectedClientsNow(){
+ const keys=window.pendingDeleteKeys||[]; if(!keys.length)return;
+ const ok=await archiveAndDeleteCustomers(keys); if(!ok)return;
+ closeDeleteClient();render();alert(langIsEnglish()?'Customer(s) moved to trash ✓':'Cliente(s) enviados a la papelera ✓');window.pendingDeleteKeys=[];
+}
+async function deleteOneClientNow(encodedKey){
+ const key=decodeURIComponent(String(encodedKey||''));
+ // Re-read the current groups immediately before deleting so the final row is not lost
+ // if the table was re-rendered after the selection was made.
+ const currentGroups=clientGroups();
+ const c=currentGroups.find(x=>String(x.key)===String(key)); if(!c)return;
+ const liveKey=c.key;
+ const ok=await archiveAndDeleteCustomers([liveKey]); if(!ok)return;
+ closeDeleteClient();render();alert(langIsEnglish()?'Customer moved to trash ✓':'Cliente enviado a la papelera ✓');
+}
+
+render();
+initCloud();
+</script>
+<script>
+(function(){
+  // Safe bilingual message layer: does not modify authentication/session code.
+  const originalAlert=window.alert;
+  const originalConfirm=window.confirm;
+  const msg={
+    es:{
+      enterTimes:'Escribe la hora desde y hasta.',
+      endAfter:'La hora final debe ser después de la inicial.',
+      addTamale:'Agrega al menos un tamal.',
+      deleteConfirm:(n)=>'¿Eliminar definitivamente a '+n+' y todos sus pedidos?',
+      deleted:'Cliente eliminado ✓',
+      updated:'Información del pedido actualizada ✓',
+      selectCustomer:'Selecciona un cliente:',
+      deleteSearch:'Escribe el nombre o número de teléfono del cliente que deseas eliminar.'
+    },
+    en:{
+      enterTimes:'Enter the start and end times.',
+      endAfter:'The end time must be after the start time.',
+      addTamale:'Add at least one tamale.',
+      deleteConfirm:(n)=>'Permanently delete '+n+' and all of their orders?',
+      deleted:'Customer deleted ✓',
+      updated:'Order information updated ✓',
+      selectCustomer:'Select a customer:',
+      deleteSearch:'Enter the name or phone number of the customer you want to delete.'
+    }
+  };
+  function T(){return (localStorage.getItem('tamales_language')||'es')==='en'?msg.en:msg.es;}
+  window.__tamalesMsg=msg; window.__tamalesT=T;
+  window.alert=function(text){
+    const t=T(), map={
+      'Escribe la hora desde y hasta.':t.enterTimes,
+      'La hora final debe ser después de la inicial.':t.endAfter,
+      'Agrega al menos un tamal.':t.addTamale,
+      'Selecciona al menos un cliente.':T().selectCustomer,
+      'Cliente eliminado ✓':t.deleted,
+      'Información del pedido actualizada ✓':t.updated,
+      'Pedido y cliente guardados ✓':T()===msg.en?'Order and customer saved ✓':'Pedido y cliente guardados ✓',
+      'Este cliente ya está pagado.':T()===msg.en?'This customer has already been paid.':'Este cliente ya está pagado.'
+    };
+    return originalAlert.call(window,map[text]||text);
+  };
+  window.confirm=function(text){
+    const t=T();
+    if(typeof text==='string' && text.startsWith('¿Eliminar definitivamente a ')) {
+      const m=text.match(/^¿Eliminar definitivamente a (.+) y todos sus pedidos\?$/);
+      if(m) text=t.deleteConfirm(m[1]);
+      const mm=text.match(/^¿Eliminar definitivamente a (\d+) cliente\(s\) y todos sus pedidos\?\n\n([\s\S]*)$/);
+      if(mm) text=t===msg.en?'Permanently delete '+mm[1]+' customer(s) and all of their orders?\n\n'+mm[2]:text;
+    }
+    return originalConfirm.call(window,text);
+  };
+})();
+</script>
+<script>
+(function(){
+  const picker=document.getElementById('languagePicker');
+  const main=document.getElementById('languageMain');
+  if(!picker||!main)return;
+
+  let lang=localStorage.getItem('tamales_language')||'es';
+  let applying=false;
+
+  const navES=['Inicio','Clientes','Desglose por hora','Desglose por docena','Clientes despachados'];
+  const navEN=['Home','Customers','Hourly breakdown','Dozen breakdown','Served customers'];
+
+  const pairs={
+    'Control de Tamales':'Tamales Control',
+    'Inicio':'Home','Clientes':'Customers','Resumen':'Summary',
+    'Pedidos':'Orders','Tamales':'Tamales','Entregados':'Delivered','Pendientes':'Pending',
+    'Buscar cliente':'Search customer','Buscar':'Search','Nombre o teléfono':'Name or phone',
+    'Nuevo pedido':'New order','＋ Nuevo pedido':'＋ New order','Cobrar':'Charge','💵 Cobrar':'💵 Charge','Cobrar pedido':'Charge order','Buscar cliente':'Search customer','Continuar':'Continue','Precio por docena':'Price per dozen','Aplicar':'Apply','Total':'Total','Monto recibido':'Amount received','Cambio':'Change','Falta dinero':'Amount due','Confirmar cobro':'Confirm payment','Cobro realizado ✓':'Payment completed ✓',
+    'Desglose por hora':'Hourly breakdown','Desglose por docena':'Dozen breakdown','Clientes despachados':'Served customers','Completados':'Served customers','Amount paid':'Amount paid','Cantidad pagada':'Amount paid',
+    'Desglose por docenas':'Dozen breakdown',
+    'Modificar pedido':'Edit order','✎ Modificar pedido':'✎ Edit order',
+    'Eliminar cliente':'Delete customer','− Eliminar cliente':'− Delete customer',
+    'Modificar':'Edit','Eliminar':'Delete','Papelera':'Trash','Restaurar':'Restore','Eliminar definitivamente':'Delete permanently',
+    'Nombre':'Name','Cliente':'Name','Teléfono':'Phone','Horario':'Schedule',
+    'Horario de entrega':'Delivery schedule','Fecha':'Date','Desde':'From','Hasta':'To',
+    'Pollo':'Chicken','Puerco':'Pork','Rajas':'Rajas','Espinacas':'Spinach','Piña':'Pineapple','Fresa':'Strawberry',
+    'Total tamales':'Total tamales','Estado':'Status','Pagado':'Paid',
+    'ID orden':'Order ID','Presentación':'Presentation','Guardar':'Save','Guardar pedido':'Save order','Cancelar':'Cancel','Aceptar':'OK',
+    'Cliente ya registrado':'Customer already registered','Agregar de todos modos':'Add anyway',
+    'Cuenta':'Account','Salir':'Sign out','Correo electrónico':'Email','Contraseña':'Password',
+    'Iniciar sesión':'Sign in','Crear cuenta':'Create account','Crear cuenta nueva':'Create new account',
+    'Ya tengo una cuenta':'I already have an account','¿Olvidaste tu contraseña?':'Forgot your password?',
+    'Nueva contraseña':'New password','Repite la contraseña':'Repeat password','Guardar nueva contraseña':'Save new password',
+    'Cliente no registrado':'Customer not found','Cliente encontrado':'Customer found',
+    'Selecciona un cliente':'Select a customer','Selecciona la fecha.':'Select a date.',
+    'Escribe el nombre del cliente.':'Enter the customer name.',
+    'Escribe un nombre o teléfono.':'Enter a name or phone number.',
+    'Escribe primero tu correo electrónico.':'Enter your email address first.',
+    'Escribe la hora desde y hasta.':'Enter the start and end times.',
+    'Escribe el nombre o número de teléfono del cliente que deseas modificar.':'Enter the name or phone number of the customer you want to edit.',
+    'Escribe el nombre del cliente que deseas eliminar.':'Enter the name of the customer you want to delete.',
+    'Datos del cliente':'Customer information','ID orden:':'Order ID:','Cliente:':'Customer:','Teléfono:':'Phone:',
+    'Pedidos registrados:':'Registered orders:','Total de tamales:':'Total tamales:',
+    '⚠ Se eliminará esta orden.':'⚠ Deleting this customer will also delete all of their orders.',
+    'Eliminar definitivamente':'Delete permanently','Continuar':'Continue',
+    'Encontré varios clientes:':'I found several customers:','selecciona uno o más para eliminar.':'select one or more to delete.',
+    'Sin teléfono':'No phone','Selecciona al menos un cliente.':'Select at least one customer.',
+    'El cliente que buscas no está registrado.':'The customer you are looking for is not registered.',
+    'Información del cliente actualizada ✓':'Customer information updated ✓',
+    'Información del pedido actualizada ✓':'Order information updated ✓',
+    'Pedido y cliente guardados ✓':'Order and customer saved ✓',
+    'Cliente eliminado ✓':'Customer deleted ✓','Cliente(s) eliminado(s) ✓':'Customer(s) deleted ✓',
+    'Selecciona al menos un cliente.':'Select at least one customer.',
+    'coincide por nombre':'matches by name','coincide por teléfono':'matches by phone',
+    'Existe uno o más clientes registrados con ese nombre o número de teléfono.':'One or more customers are already registered with that name or phone number.',
+    'Clientes encontrados:':'Customers found:','¿Deseas agregar este pedido de todos modos?':'Do you want to add this order anyway?',
+    'Agrega al menos un tamal.':'Add at least one tamale.',
+    'La hora final debe ser después de la inicial.':'The end time must be after the start time.',
+    'La contraseña debe tener al menos 6 caracteres.':'The password must be at least 6 characters.',
+    'Las contraseñas no coinciden.':'The passwords do not match.',
+    'Conectando…':'Connecting…','Guardando…':'Saving…','Preparando recuperación de contraseña…':'Preparing password recovery…',
+    'Enviando correo de recuperación…':'Sending recovery email…','Error al sincronizar:':'Sync error:',
+    'No se pudo iniciar la sesión.':'Could not sign in.','Sin horario':'No schedule',
+    'Docena':'Dozen','1/2 docena':'1/2 dozen','Sueltos':'Loose',
+    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL',
+    'Cloud':'Cloud'
+  };
+
+  function translateText(t){
+    const k=t.trim();
+    return Object.prototype.hasOwnProperty.call(pairs,k)?pairs[k]:null;
+  }
+
+  function remember(el){
+    if(el.dataset.langEs!==undefined)return;
+    const t=el.textContent.trim();
+    const en=translateText(t);
+    if(en!==null){el.dataset.langEs=t;el.dataset.langEn=en;}
+  }
+
+  const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
+
+  function translateDirectTextNodes(el){
+    if(!el || el.closest('#languagePicker') || el.closest('td'))return;
+    for(const node of Array.from(el.childNodes)){
+      if(node.nodeType!==Node.TEXT_NODE)continue;
+      const raw=node.nodeValue||'', trimmed=raw.trim();
+      if(!trimmed)continue;
+      const replacement=lang==='en'?(pairs[trimmed]||trimmed):(reversePairs[trimmed]||trimmed);
+      if(replacement!==trimmed){
+        const start=raw.indexOf(trimmed), end=start+trimmed.length;
+        node.nodeValue=raw.slice(0,start)+replacement+raw.slice(end);
+      }
+    }
+  }
+
+  function scan(root=document){
+    root.querySelectorAll('body *').forEach(el=>{
+      if(el.closest('#languagePicker'))return;
+      if(el.closest('td'))return; // customer/order data stays unchanged
+      if(el.matches('input,textarea,select')){
+        const p=el.getAttribute('placeholder');
+        if(p && el.dataset.langPlaceholderEs===undefined){
+          const en=translateText(p);
+          if(en!==null){el.dataset.langPlaceholderEs=p;el.dataset.langPlaceholderEn=en;}
+        }
+        return;
+      }
+      if(el.matches('th'))remember(el);
+      if(el.children.length===0)remember(el);
+      translateDirectTextNodes(el);
+      const aria=el.getAttribute('aria-label');
+      if(aria && el.dataset.langAriaEs===undefined){
+        const en=translateText(aria);
+        if(en!==null){el.dataset.langAriaEs=aria;el.dataset.langAriaEn=en;}
+      }
+    });
+  }
+
+  function apply(){
+    applying=true;
+    scan();
+    document.querySelectorAll('nav button').forEach((btn,i)=>{
+      if(i<navES.length)btn.textContent=lang==='en'?navEN[i]:navES[i];
+    });
+    document.querySelectorAll('[data-lang-es]').forEach(el=>{
+      if(el.closest('#languagePicker')||el.closest('tbody'))return;
+      el.textContent=lang==='en'?el.dataset.langEn:el.dataset.langEs;
+    });
+    document.querySelectorAll('[data-lang-placeholder-es]').forEach(el=>{
+      el.placeholder=lang==='en'?el.dataset.langPlaceholderEn:el.dataset.langPlaceholderEs;
+    });
+    document.querySelectorAll('[data-lang-aria-es]').forEach(el=>{
+      el.setAttribute('aria-label',lang==='en'?el.dataset.langAriaEn:el.dataset.langAriaEs);
+    });
+    const modalTexts={
+      orderModalTitle:lang==='en'?'New order':'Nuevo pedido',
+      chargeTitle:lang==='en'?'Charge':'Cobrar', chargeInstruction:lang==='en'?'Enter the customer name or phone number to find the order.':'Escribe el nombre o teléfono del cliente para buscar su pedido.', chargeSearchBtn:lang==='en'?'Search customer':'Buscar cliente', pricePerDozenLabel:lang==='en'?'Price per dozen':'Precio por docena', applyPriceBtn:lang==='en'?'Apply':'Aplicar', paymentTitle:lang==='en'?'Charge order':'Cobrar pedido', paymentTotalLabel:lang==='en'?'Total':'Total', receivedLabel:lang==='en'?'Amount received':'Monto recibido', confirmPaymentBtn:lang==='en'?'Confirm payment':'Confirmar cobro', chargeBtn:lang==='en'?'💵 Charge':'💵 Cobrar',
+      orderNameLabel:lang==='en'?'Name *':'Nombre *',
+      orderPhoneLabel:lang==='en'?'Phone':'Teléfono',
+      orderDateLabel:lang==='en'?'Delivery date *':'Fecha *',
+      orderScheduleLabel:lang==='en'?'Delivery schedule':'Horario de entrega',
+      orderFromLabel:lang==='en'?'From':'Desde',
+      orderToLabel:lang==='en'?'To':'Hasta',
+      orderChickenLabel:lang==='en'?'Chicken':'Pollo',
+      orderPorkLabel:lang==='en'?'Pork':'Puerco',
+      orderRajasLabel:'Rajas',
+      orderSpinachLabel:lang==='en'?'Spinach':'Espinacas',
+      orderPineappleLabel:lang==='en'?'Pineapple':'Piña',
+      orderStrawberryLabel:lang==='en'?'Strawberry':'Fresa',
+      orderSaveButton:lang==='en'?'Save order':'Guardar pedido',
+      orderCancelButton:lang==='en'?'Cancel':'Cancelar',
+      editModalTitle:lang==='en'?'Edit order':'Modificar pedido',
+      editPhoneLabel:lang==='en'?'Phone':'Teléfono',
+      editScheduleLabel:lang==='en'?'Delivery schedule':'Horario de entrega',
+      editFromLabel:lang==='en'?'From':'Desde',
+      editToLabel:lang==='en'?'To':'Hasta',
+      editChickenLabel:lang==='en'?'Chicken':'Pollo',
+      editPorkLabel:lang==='en'?'Pork':'Puerco',
+      editRajasLabel:'Rajas',
+      editSpinachLabel:lang==='en'?'Spinach':'Espinacas',
+      editPineappleLabel:lang==='en'?'Pineapple':'Piña',
+      editStrawberryLabel:lang==='en'?'Strawberry':'Fresa',
+      editCancelButton:lang==='en'?'Cancel':'Cancelar',
+      editAcceptButton:lang==='en'?'Accept and update':'Aceptar y actualizar',
+      deleteClientTitle:lang==='en'?'Delete customer':'Eliminar cliente',
+      deleteClientInstruction:lang==='en'?'Enter the name or phone number of the customer you want to delete.':'Escribe el nombre o número de teléfono del cliente que deseas eliminar.',
+      deleteClientSearchBtn:lang==='en'?'Search customer':'Buscar cliente',
+      clientResultTitle:lang==='en'?'Customer information':'Información del cliente',
+      editClientInstruction:lang==='en'?'Enter the name or phone number of the customer you want to edit.':'Escribe el nombre o número de teléfono del cliente que deseas modificar.',
+      editClientSearchBtn:lang==='en'?'Search customer':'Buscar cliente'
+    };
+    Object.entries(modalTexts).forEach(([id,text])=>{const el=document.getElementById(id);if(el)el.textContent=text;});
+    const deleteInput=document.getElementById('deleteClientName');
+    if(deleteInput) deleteInput.placeholder=lang==='en'?'Customer name or phone number':'Nombre o teléfono del cliente';
+    const editSearch=document.getElementById('editClientSearch');
+    if(editSearch) editSearch.placeholder=lang==='en'?'Name or phone':'Nombre o teléfono';
+    const direct={
+      clientesTitle:lang==='en'?'Customers':'Clientes',
+      modifyOrderBtn:lang==='en'?'✎ Edit order':'✎ Modificar pedido',
+      deleteClientBtn:lang==='en'?'− Delete customer':'− Eliminar cliente',
+      trashBtnLabel:lang==='en'?'Trash':'Papelera',
+      trashHelp:lang==='en'?'Here you can find customers you deleted from the main tables.':'Aquí se conservan los clientes que eliminaste de las tablas principales.'
+    };
+    Object.entries(direct).forEach(([id,text])=>{const el=document.getElementById(id);if(el)el.textContent=text;});
+    main.textContent=lang==='en'?'🇺🇸 EN':'🇪🇸 ES';
+    main.setAttribute('aria-label',lang==='en'?'Change language':'Cambiar idioma');
+    document.documentElement.lang=lang==='en'?'en':'es';
+    applying=false;
+  }
+
+  scan();
+  apply();
+
+  // No observar todo el body: render() reemplaza mucho DOM y un MutationObserver aquí
+  // puede crear ciclos de traducción, ralentizar la app y dejar botones sin respuesta.
+
+  function setLang(next){
+    lang=next==='en'?'en':'es';
+    localStorage.setItem('tamales_language',lang);
+    main.setAttribute('aria-expanded','false');
+    apply();
+    if(typeof renderCompleted==='function') renderCompleted();
+    if(typeof updateSeasonResetLanguage==='function') updateSeasonResetLanguage();
+  }
+  main.addEventListener('click',()=>{ setLang(lang==='es'?'en':'es'); });
+})();
+</script>
+<div class="modal" id="cashModal"><div class="box" style="max-width:360px">
+<div class="head"><h2 id="cashTitle">Total efectivo</h2><button class="close" type="button" onclick="closeCash()">×</button></div>
+<div class="card" style="margin:0"><div id="cashTotalLabel" class="muted">Total efectivo</div>
+<div id="cashTotal" class="stat" style="font-size:28px">$0</div>
+<div style="margin-top:14px" class="muted" id="cashOrdersLabel">Pedidos cobrados</div>
+<div id="cashOrders" class="stat" style="font-size:24px">0</div></div>
+<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="primary" onclick="closeCash()">Aceptar</button></div>
+</div></div><script>
+(function(){
+ function applyModificationPaymentLanguage(){const en=document.documentElement.lang==='en';const set=(id,a,b)=>{const x=document.getElementById(id);if(x)x.textContent=en?a:b;};set('modPaymentTitle','Additional payment','Cobro adicional');set('modPaymentInfo','This order was already delivered. The modified order has an outstanding balance.','Esta orden ya fue entregada. La orden modificada tiene una cantidad pendiente.');set('modPaymentDueLabel','Amount due','Cantidad faltante');set('modReceivedLabel','Amount received','Dinero recibido');set('modPaymentBtn','Charge','Cobrar');const i=document.getElementById('modAmountReceived');if(i)i.placeholder=en?'0.00':'0.00';}
+ applyModificationPaymentLanguage();
+ new MutationObserver(applyModificationPaymentLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ document.addEventListener('click',e=>{if(e.target&&e.target.id==='languageMain')setTimeout(applyModificationPaymentLanguage,0);});
+})();
+</script>
+</body></html>
++money(change)+'</p></div>';
+ el('paymentDetailsCloseBtn').textContent=en?'Close':'Cerrar';
+ closeClientResult();el('paymentDetailsModal').classList.add('show');
+}
+function closePaymentDetails(){el('paymentDetailsModal').classList.remove('show');}
 
 function chargeFromHomeResult(encodedKey){
  const key=decodeURIComponent(String(encodedKey||''));
