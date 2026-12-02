@@ -301,33 +301,13 @@ async function initCloud(){
 function show(id,b){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));el(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');render();}
 function qtyFocus(input){if(input.value==='0')input.value='';setTimeout(()=>input.select(),0);}
 function qtyBlur(input){if(input.value===''||Number(input.value)<0)input.value='0';}
-const CONTROL_SMS_URL=SUPABASE_URL+'/functions/v1/control-sms';
-async function controlSms(action,order,extra={}){
- window.lastSmsControlError='';
- try{
-  const payload={action,order,...extra};
-  const r=await fetch(CONTROL_SMS_URL,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const data=await r.json().catch(()=>null);
-  if(!r.ok||!data?.ok){
-   const detail=data?.error||('HTTP '+r.status);
-   window.lastSmsControlError=detail;
-   console.error('SMS Control:',detail,{action,queue:data});
-   return false;
-  }
-  if(!data.queue_id){
-   window.lastSmsControlError='SMS_QUEUE_ID_MISSING';
-   console.error('SMS Control: respuesta sin queue_id',data);
-   return false;
-  }
-  window.lastSmsControlQueueId=data.queue_id;
-  console.log('SMS Control: cola creada',action,'queue_id=',data.queue_id);
-  return true;
- }catch(e){
-  window.lastSmsControlError=String(e?.message||e);
-  console.error('SMS Control:',e);
-  return false;
- }
-} function smsFailMessage(){const d=window.lastSmsControlError||'ERROR_DESCONOCIDO';return langIsEnglish()?('The SMS could not be confirmed in the queue. Error: '+d):('No se pudo confirmar el SMS en la cola. Error: '+d);}  async function createControlOrder(o){
+// ENVIO SMS PAUSADO TEMPORALMENTE: no realiza llamadas a Edge Functions.
+async function controlSms(){
+ window.lastSmsControlError='SMS_DISABLED_TEMPORARILY';
+ console.info('Envío de SMS deshabilitado temporalmente en Control Tamales.');
+ return true;
+}
+  async function createControlOrder(o){
  const r=await supabaseClient.rpc('control_create_order',{p_name:o.name,p_phone:o.phone,p_order_date:o.date,p_start_time:o.start,p_end_time:o.end,p_pollo:o.pollo,p_puerco:o.puerco,p_rajas:o.rajas,p_espinacas:o.espinacas,p_pina:o.pina,p_fresa:o.fresa,p_message:o.notes||null});
  if(r.error)throw r.error;const id=Number(r.data?.id);if(!id)throw new Error('ORDER_ID_NOT_RETURNED');return id;
 }
@@ -879,52 +859,17 @@ function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/
 function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
 let publicPendingOrders=[];let publicPendingIndex=0;
 let publicModificationRequests=[];let publicModificationIndex=0;
-function renderPublicPendingButton(){ const wrap=el('publicPendingWrap'); if(!wrap)return; const n=publicPendingOrders.length; wrap.innerHTML='<div style="display:flex;justify-content:flex-end"><button type="button" class="primary" style="margin-top:0;border-radius:999px;padding:8px 12px;min-width:0;box-shadow:0 5px 16px #6b3b1c18" onclick="openPublicOrders()">'+(n?'🔔 '+(langIsEnglish()?'Orders to confirm':'Pedidos por confirmar')+' ('+n+')':(langIsEnglish()?'No pending or confirmation orders':'No hay pedidos pendientes o por confirmar'))+'</button></div>'; }
+function renderPublicPendingButton(){ const wrap=el('publicPendingWrap'); if(wrap)wrap.innerHTML=''; }
 function renderPublicModificationButton(){
- const wrap=el('publicModificationWrap');if(!wrap)return;const n=publicModificationRequests.length;
- wrap.innerHTML=n?'<div style="display:flex;justify-content:flex-end"><button type="button" class="primary" style="margin-top:0;border-radius:999px;padding:8px 12px;min-width:0;box-shadow:0 5px 16px #6b3b1c18;background:linear-gradient(135deg,#7c3aed,#a855f7)" onclick="openPublicModifications()">✏️ '+(langIsEnglish()?'Changes to review':'Cambios por revisar')+' ('+n+')</button></div>':'';
+ const wrap=el('publicModificationWrap');if(wrap)wrap.innerHTML='';
 }
 function closePublicOrders(){el('publicOrdersModal').classList.remove('show');}
 function closePublicModifications(){el('publicModificationsModal').classList.remove('show');}
 async function loadPublicPendingOrders(){
- if(!currentUser){publicPendingOrders=[];publicModificationRequests=[];renderPublicPendingButton();renderPublicModificationButton();return;}
- try{
-  const load=async()=>{
-   const a=await supabaseClient.from('public_order_requests').select('id,name,phone,order_date,start_time,end_time,pollo,puerco,rajas,espinacas,pina,fresa,customer_message,status,created_at').eq('owner_user_id',currentUser.id).eq('status','pending').order('created_at',{ascending:true});
-   if(a.error)throw a.error;
-   const b=await supabaseClient.from('public_order_modification_requests').select('*').eq('owner_user_id',currentUser.id).eq('status','pending').order('created_at',{ascending:true});
-   if(b.error)throw b.error;
-   return {pending:a.data||[],mods:b.data||[]};
-  };
-  let r=await load();
-  // A realtime event can arrive while the first query is finishing. Read once more
-  // so the counter represents the complete current queue.
-  await new Promise(resolve=>setTimeout(resolve,250));
-  r=await load();
-  // Una orden nueva solo debe salir de "Pedidos por confirmar" cuando
-  // existe un cambio pendiente que corresponde EXACTAMENTE a esa orden:
-  // mismo #pedido (original_order_id) y mismo teléfono. Esto evita que
-  // una coincidencia accidental de IDs o un cambio de otro cliente oculte
-  // pedidos que todavía deben confirmarse.
-  const normalizePhone=v=>String(v??'').replace(/\D/g,'');
-  const pendingModificationKeys=new Set(
-    (r.mods||[])
-      .filter(m=>m.original_source==='public' && m.original_order_id!=null)
-      .map(m=>Number(m.original_order_id)+'|'+normalizePhone(m.phone))
-  );
-  publicPendingOrders=(r.pending||[]).filter(o=>{
-    const key=Number(o.id)+'|'+normalizePhone(o.phone);
-    return !pendingModificationKeys.has(key);
-  });
-  publicModificationRequests=r.mods;
-  if(publicPendingOrders.length===0) publicPendingIndex=0;
-  else if(publicPendingIndex>=publicPendingOrders.length) publicPendingIndex=publicPendingOrders.length-1;
-  if(publicModificationRequests.length===0) publicModificationIndex=0;
-  else if(publicModificationIndex>=publicModificationRequests.length) publicModificationIndex=publicModificationRequests.length-1;
-  renderPublicPendingButton();renderPublicModificationButton();
-  if(el('publicOrdersModal')?.classList.contains('show')) renderPublicPendingOrder();
-  if(el('publicModificationsModal')?.classList.contains('show')) renderPublicModification();
- }catch(e){console.error('Error cargando solicitudes públicas:',e);}
+ // Pausado temporalmente: no leer ni procesar las colas de confirmación/modificación.
+ publicPendingOrders=[];publicPendingIndex=0;
+ publicModificationRequests=[];publicModificationIndex=0;
+ renderPublicPendingButton();renderPublicModificationButton();
 }
 function renderPublicPendingOrder(){
  const o=publicPendingOrders[publicPendingIndex],box=el('publicOrderContent');if(!box)return;
@@ -935,6 +880,7 @@ function renderPublicPendingOrder(){
 }
 function openPublicOrders(){publicPendingIndex=0;renderPublicPendingOrder();el('publicOrdersModal').classList.add('show');}
 async function processPublicOrder(status){
+ console.info('La confirmación/rechazo de pedidos está pausada temporalmente.');return;
  const o=publicPendingOrders[publicPendingIndex];if(!o||!currentUser)return;const en=langIsEnglish();
  try{
   const {error}=await supabaseClient.from('public_order_requests').update({status,updated_at:new Date().toISOString()}).eq('id',o.id).eq('owner_user_id',currentUser.id).eq('status','pending');if(error)throw error;
@@ -959,6 +905,7 @@ function renderPublicModification(){
 }
 function openPublicModifications(){publicModificationIndex=0;renderPublicModification();el('publicModificationsModal').classList.add('show');}
 async function processPublicModification(action){
+ console.info('La revisión de modificaciones está pausada temporalmente.');return;
  const r=publicModificationRequests[publicModificationIndex];if(!r||!currentUser)return;const en=langIsEnglish();
  try{
   const {error}=await supabaseClient.rpc('process_public_order_modification',{p_request_id:r.id,p_action:action});if(error)throw error;
