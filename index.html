@@ -844,19 +844,38 @@ function setClientPaidFromSearch(encodedKey,checked){
 function renderDesglose(){
  const en=langIsEnglish();
  const groups={};
+ const grand={dozens:{},halves:{},loose:{}};
+ fs.forEach(f=>{grand.dozens[f]=0;grand.halves[f]=0;grand.loose[f]=0;});
  orders.forEach(o=>{
    const t=parseSchedule(o);
    const key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;
    if(!groups[key])groups[key]={start:t.start||'99:99',end:t.end||'',label:t.label,orders:[]};
    groups[key].orders.push(o);
+   // Sumar presentaciones por pedido, igual que en cada horario.
+   fs.forEach(f=>{
+     const q=Math.max(0,Number(o[f])||0);
+     grand.dozens[f]+=Math.floor(q/12);
+     const rem=q%12;
+     grand.halves[f]+=Math.floor(rem/6);
+     grand.loose[f]+=rem%6;
+   });
  });
  const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi;};
  const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
  let d='';
+ if(orders.length){
+   d+='<div class="card"><h3 style="margin-top:0">'+(en?'GENERAL TOTAL · ALL SCHEDULES':'TOTAL GENERAL · TODOS LOS HORARIOS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
+   const addGrandRow=(label,data)=>{
+     d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td><b>'+data[f]+'</b></td>').join('')+'</tr>';
+   };
+   addGrandRow(en?'Dozens':'Docenas',grand.dozens);
+   addGrandRow(en?'1/2 dozen':'1/2 docena',grand.halves);
+   addGrandRow(en?'Loose':'Sueltos',grand.loose);
+   d+='</table></div></div>';
+ }
  sorted.forEach(gr=>{
    const dozens={},halves={},loose={};
    fs.forEach(f=>{dozens[f]=0;halves[f]=0;loose[f]=0;});
-
    // Primero se desglosa CADA cliente y después se suman sus presentaciones.
    // Así, dos clientes con 6 cada uno producen 2 medias docenas,
    // en lugar de convertirse en una sola docena.
@@ -867,7 +886,6 @@ function renderDesglose(){
      halves[f]+=Math.floor(rem/6);
      loose[f]+=rem%6;
    }));
-
    d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th><th>'+(en?'Chicken':'Pollo')+'</th><th>'+(en?'Pork':'Puerco')+'</th><th>Rajas</th><th>'+(en?'Spinach':'Espinacas')+'</th><th>'+(en?'Pineapple':'Piña')+'</th><th>'+(en?'Strawberry':'Fresa')+'</th></tr>';
    const addRow=(label,data)=>{
      d+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+data[f]+'</td>').join('')+'</tr>';
@@ -880,7 +898,6 @@ function renderDesglose(){
  if(!orders.length)d='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
  el('desgloseContent').innerHTML=d;
 }
-
 function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
 function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
 let publicPendingOrders=[];let publicPendingIndex=0;
