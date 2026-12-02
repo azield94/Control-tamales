@@ -739,7 +739,7 @@ function showPaymentDetails(encodedKey){
  const received=firstPayment?Number(firstPayment.cashReceivedTotal)||Number(firstPayment.paymentTotal)||paid:paid;
  const change=Math.max(0,Number((received-paid).toFixed(2)));
  el('paymentDetailsTitle').textContent=en?'Payment details':'Detalles de pago';
- el('paymentDetailsContent').innerHTML='<div class="card" style="margin:0"><p><b>'+(en?'Tamales':'Cantidad de tamales')+':</b> '+qty+'</p><p><b>'+(en?'Amount paid':'Cantidad pagada')+':</b> $'+money(paid)+'</p><p style="margin-bottom:0"><b>'+(en?'Change returned':'Cantidad devuelta')+':</b> $'+money(change)+'</p></div>';
+ el('paymentDetailsContent').innerHTML='<div class="card" style="margin:0"><p><b>'+(en?'Tamales':'Cantidad de tamales')+':</b> '+qty+'</p><p><b>'+(en?'Total to pay':'Total a pagar')+':</b> $'+money(paid)+'</p><p><b>'+(en?'Amount paid':'Cantidad pagada')+':</b> $'+money(received)+'</p><p style="margin-bottom:0"><b>'+(en?'Change returned':'Cambio o cantidad devuelta')+':</b> $'+money(change)+'</p></div>';
  el('paymentDetailsCloseBtn').textContent=en?'Close':'Cerrar';
  closeClientResult();el('paymentDetailsModal').classList.add('show');
 }
