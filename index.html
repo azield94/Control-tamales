@@ -390,7 +390,7 @@ function findDeleteClient(){
  if(!matches.length){el('deleteClientPreview').innerHTML='<p class="muted">'+(langIsEnglish()?'No customer was found with that name or phone number.':'No encontré un cliente con ese nombre o número de teléfono.')+'</p>';return;}
  if(matches.length>1){
    const en=langIsEnglish(); const found=en?'I found several customers:':'Encontré varios clientes:'; const choose=en?'Select one or more to delete.':'Selecciona uno o más para eliminar.'; const noPhone=en?'No phone':'Sin teléfono'; const cont=en?'Continue':'Continuar';
-   el('deleteClientPreview').innerHTML='<p><b>'+found+'</b> '+choose+'</p><div id="deleteMatchesList" style="display:grid;gap:8px">'+matches.map((c,i)=>'<label class="card" style="margin:0;padding:11px;display:flex;align-items:center;gap:10px;cursor:pointer"><input class="deleteSelect" type="checkbox" value="'+encodeURIComponent(c.key)+'" style="width:22px;height:22px;margin:0"><span><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:' — '+noPhone)+'</span></label>').join('')+'</div><div id="deleteSelectedInfo" style="margin-top:12px"></div><button class="primary" style="width:100%;margin-top:12px" onclick="confirmSelectedDeletes()">'+cont+'</button>';
+   el('deleteClientPreview').innerHTML='<p><b>'+found+'</b> '+choose+'</p><div id="deleteMatchesList" style="display:grid;gap:8px">'+matches.map((c,i)=>'<label class="card" style="margin:0;padding:11px;display:flex;align-items:center;gap:10px;cursor:pointer"><input class="deleteSelect" type="checkbox" value="'+encodeURIComponent(c.key)+'" style="width:22px;height:22px;margin:0"><span><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:' — '+noPhone)+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></span></label>').join('')+'</div><div id="deleteSelectedInfo" style="margin-top:12px"></div><button class="primary" style="width:100%;margin-top:12px" onclick="confirmSelectedDeletes()">'+cont+'</button>';
    document.querySelectorAll('#deleteMatchesList .deleteSelect').forEach(cb=>cb.addEventListener('change',renderDeleteSelectedInfo));
    return;
  }
@@ -635,7 +635,7 @@ function findEditClient(){
  }
  el('editClientSearch').value='';
  if(matches.length===1){closeEditClientPicker();openEditOrderForClient(encodeURIComponent(matches[0].key));return;}
- const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button style="width:100%;text-align:left" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div></div>';
+ const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button style="width:100%;text-align:left" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
 }
 function saveEditedOrder(e){
  e.preventDefault();
@@ -1011,7 +1011,7 @@ function findChargeCustomer(){
  const matches=clientGroups().filter(c=>{const served=c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true);if(served)return false;const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');const phone=String(c.phone||'').replace(/\D/g,'');return name.includes(needle)||(phoneNeedle&&phone.includes(phoneNeedle));});
  if(!matches.length){el('chargePreview').innerHTML='<div class="card" style="margin:0"><p style="margin:0">'+(langIsEnglish()?'Customer not found.':'El cliente que buscas no está registrado.')+'</p></div>';return;}
  if(matches.length===1){showChargeCustomer(matches[0].key);return;}
- const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div></div>';
+ const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
 }
 function showChargeCustomer(encodedKey){
  const key=decodeURIComponent(encodedKey),c=clientGroups().find(x=>x.key===key);if(!c)return;
