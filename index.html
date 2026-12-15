@@ -812,7 +812,7 @@ function searchFromHome(){
  }
  if(matches.length===1){showClientResultByKey(matches[0].key);return;}
  el('clientResultTitle').textContent=langIsEnglish()?'Select a customer':'Selecciona un cliente';
- el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div>';
+ el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left;background:#B42323;color:#FFFFFF;border:1px solid #981B1B;border-radius:10px;padding:12px" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div style="color:#E5E7EB;font-weight:600;margin-top:3px">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div>';
  el('clientResultModal').classList.add('show');
 }
 function langIsEnglish(){return document.documentElement.lang==='en';}
