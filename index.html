@@ -317,7 +317,7 @@ async function controlSms(){
  return true;
 }
   async function createControlOrder(o){
- const r=await supabaseClient.rpc('control_create_order',{p_name:o.name,p_phone:o.phone,p_order_date:o.date,p_start_time:o.start,p_end_time:o.end,p_pollo:o.pollo,p_puerco:o.puerco,p_rajas:o.rajas,p_espinacas:o.espinacas,p_pina:o.pina,p_fresa:o.fresa,p_message:o.notes||null});
+ const r=await supabaseClient.rpc('control_create_order',{p_name:o.name,p_phone:o.phone,p_order_date:o.date,p_start_time:o.start,p_end_time:o.end,p_pollo:o.pollo,p_puerco:o.puerco,p_rajas:o.rajas,p_res:o.res,p_queso_con_salsa:o.queso_con_salsa,p_espinacas:o.espinacas,p_pina:o.pina,p_fresa:o.fresa,p_flavor_notes:o.flavorNotes||{},p_flavor_packages:o.flavorPackages||{},p_message:o.notes||null});
  if(r.error)throw r.error;const id=Number(r.data?.id);if(!id)throw new Error('ORDER_ID_NOT_RETURNED');return id;
 }
 function languageCode(){return langIsEnglish()?'en':'es'}
@@ -801,7 +801,7 @@ function searchFromHome(){
  }
  if(matches.length===1){showClientResultByKey(matches[0].key);return;}
  el('clientResultTitle').textContent=langIsEnglish()?'Select a customer':'Selecciona un cliente';
- el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'</button>').join('')+'</div>';
+ el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div>';
  el('clientResultModal').classList.add('show');
 }
 function langIsEnglish(){return document.documentElement.lang==='en';}
