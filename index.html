@@ -873,18 +873,12 @@ function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
  const packageLabel=v=>{
    const q=Math.max(0,Math.floor(Number(v)||0)),parts=[];
-   if(q<12){
-     if(q===6)parts.push(en?'1/2 dozen':'1/2 docena');
-     else if(q)parts.push(q+(en?' loose':' sueltos'));
-   }else{
-     const d=Math.floor(q/12),rem=q%12;
-     if(d)parts.push(d+' '+(en?(d===1?'dozen':'dozens'):(d===1?'docena':'docenas')));
-     if(rem===6)parts.push(en?'1/2 dozen':'1/2 docena');
-     else if(rem>0)parts.push(rem+(en?' loose':' sueltos'));
-   }
-   return parts.join(' + ')||(en?'0':'0');
+   if(q<12){if(q===6)parts.push(en?'1/2 dozen':'1/2 docena');else if(q)parts.push(q+(en?' loose':' sueltos'));}
+   else{const d=Math.floor(q/12),rem=q%12;if(d)parts.push(d+' '+(en?(d===1?'dozen':'dozens'):(d===1?'docena':'docenas')));if(rem===6)parts.push(en?'1/2 dozen':'1/2 docena');else if(rem>0)parts.push(rem+(en?' loose':' sueltos'));}
+   return parts.join(' + ')||'0';
  };
- const scheduleGroups={};
+ const scheduleGroups={},grand={dozens:{},halves:{},loose:{}};
+ fs.forEach(f=>{grand.dozens[f]=0;grand.halves[f]=0;grand.loose[f]=0;});
  orders.forEach(o=>{
    const t=parseSchedule(o),key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;
    if(!scheduleGroups[key])scheduleGroups[key]={start:t.start||'99:99',label:t.label,orders:[]};
@@ -897,20 +891,27 @@ function renderDesglose(){
    html+='<div class="card"><h3 style="margin-top:0">'+escapeHtml(group.label)+'</h3>';
    group.orders.forEach(o=>{
      const orderTotal=fs.reduce((sum,f)=>sum+Math.max(0,Math.floor(Number(o[f])||0)),0);
-     html+='<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHtml(o.name|| (en?'Customer':'Cliente'))+'</b><b>'+(en?'Total: ':'Total: ')+orderTotal+'</b></div>';
+     html+='<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHtml(o.name||(en?'Customer':'Cliente'))+'</b><b>'+(en?'Total: ':'Total: ')+orderTotal+'</b></div>';
      if(o.date)html+='<div class="muted" style="margin:3px 0 8px">'+escapeHtml(o.date)+'</div>';
      fs.forEach(f=>{
-       const qty=Math.max(0,Math.floor(Number(o[f])||0));
-       if(!qty)return;
+       const qty=Math.max(0,Math.floor(Number(o[f])||0));if(!qty)return;
        const packages=orderFlavorPackages(o,f);
        html+='<div style="padding:7px 0;border-top:1px solid #eee"><b>'+labels[f]+': '+qty+'</b><ol style="margin:5px 0 0;padding-left:22px">';
-       packages.forEach((v,i)=>{html+='<li>'+ (en?'Package ':'Paquete ')+(i+1)+': '+v+' → '+packageLabel(v)+'</li>';});
+       packages.forEach((v,i)=>{html+='<li>'+(en?'Package ':'Paquete ')+(i+1)+': '+v+' → '+packageLabel(v)+'</li>';addPresentationCount(grand,f,v);});
        html+='</ol></div>';
      });
      html+='</div>';
    });
    html+='</div>';
  });
+ const renderTable=counts=>{
+   let table='<div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+labels[f]+'</th>').join('')+'</tr>';
+   const row=(label,key)=>{table+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+counts[key][f]+'</td>').join('')+'</tr>';};
+   row(en?'Dozens':'Docenas','dozens');row(en?'1/2 dozen':'1/2 docena','halves');row(en?'Loose':'Sueltos','loose');
+   table+='<tr style="font-weight:800;background:rgba(128,128,128,.10)"><td><b>'+(en?'Total tamales':'Total tamales')+'</b></td>'+fs.map(f=>'<td><b>'+(counts.dozens[f]*12+counts.halves[f]*6+counts.loose[f])+'</b></td>').join('')+'</tr>';
+   return table+'</table></div>';
+ };
+ if(orders.length)html+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY PRESENTATION':'TOTAL POR PRESENTACIÓN')+'</h3>'+renderTable(grand)+'</div>';
  if(!orders.length)html='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
  el('desgloseContent').innerHTML=html;
 }
@@ -1479,6 +1480,9 @@ initCloud();
  const packageBox=document.getElementById((prefix?'edit_packages_':'packages_')+f);
  const updatePackageTotal=()=>{const sum=[...packageBox.querySelectorAll('input')].reduce((a,x)=>a+Math.max(0,Math.floor(Number(x.value)||0)),0);q.value=String(sum);const total=packageBox.parentElement.querySelector('.packageTotal');if(total)total.textContent='Total: '+sum+' tamales';};
  packageBox.addEventListener('input',updatePackageTotal);
+ // Selecciona el cero al entrar al campo de cada paquete para poder reemplazarlo al escribir.
+ packageBox.addEventListener('focusin',event=>{const input=event.target;if(input&&input.matches('input.packageQty')&&input.value==='0')input.value='';});
+ packageBox.addEventListener('focusout',event=>{const input=event.target;if(input&&input.matches('input.packageQty')&&input.value===''){input.value='0';updatePackageTotal();}});
 }
 function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlavor('edit',f);});all.forEach(f=>{editor('',f);editor('edit',f);});}
  window.addPackageInput=function(kind,f){const b=document.getElementById((kind==='edit'?'edit_packages_':'packages_')+f);if(!b)return;const i=document.createElement('input');i.className='packageQty';i.type='number';i.min='0';i.step='1';i.value='0';i.placeholder=(document.documentElement.lang==='en'?'Package ':'Paquete ')+(b.children.length+1);i.setAttribute('aria-label',i.placeholder);b.appendChild(i);};
