@@ -1476,11 +1476,12 @@ function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlav
  return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>'+shown+': '+totalLabel+'</b><div class="muted">('+packages.map(formatUnit).join(' + ')+')</div></div>';
  };
  window.__tamalesClientFlavorSummary=function(c,f,en){
- const qty=(c.orders||[]).reduce((a,o)=>a+Math.max(0,Math.floor(Number(o&&o[f])||0)),0),packages=[];
- (c.orders||[]).forEach(o=>orderFlavorPackages(o,f).forEach(v=>packages.push(Math.max(0,Math.floor(Number(v)||0)))));
+ const orders=c.orders||[],qty=orders.reduce((a,o)=>a+Math.max(0,Math.floor(Number(o&&o[f])||0)),0),packages=[],notes=[];
+ orders.forEach(o=>{orderFlavorPackages(o,f).forEach(v=>packages.push(Math.max(0,Math.floor(Number(v)||0))));const note=String(o&&o.flavorNotes&&o.flavorNotes[f]||'').trim();if(note&&!notes.includes(note))notes.push(note);});
  const dozens=Math.floor(qty/12),loose=qty%12;
  const amount=(dozens?dozens+' '+(en?(dozens===1?'dozen':'dozens'):(dozens===1?'docena':'docenas')):'')+(dozens&&loose?' ':'')+(loose?loose+(en?' tamales':' tamales'):'');
- return '<b>'+(amount||'0')+'</b> <span class="muted">('+packages.join(', ')+')</span>';
+ const safeNotes=notes.map(note=>note.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])));
+ return '<b>'+(amount||'0')+'</b> <span class="muted">('+packages.join(', ')+')</span>'+(safeNotes.length?'<div class="muted">'+(en?'Note: ':'Nota: ')+safeNotes.join(' · ')+'</div>':'');
  };
  window.__tamalesFlavorDetail=function(o,f,en,includeNote=true){const q=Math.max(0,Number(o[f])||0),note=o.flavorNotes&&o.flavorNotes[f]?String(o.flavorNotes[f]).trim():'',raw=o.flavorPackages&&Array.isArray(o.flavorPackages[f])&&o.flavorPackages[f].length?o.flavorPackages[f]:[q],p=raw.reduce((a,v)=>a+(Number(v)||0),0)===q?raw:[q],parts=[];let left=q;p.forEach(v=>{v=Math.max(0,Number(v)||0);if(v>0){const d=Math.floor(v/12),h=Math.floor((v%12)/6),l=v%6,desc=[d?(d+(en?' dozen':' docena'+(d===1?'':'s'))):'',h?(en?'half dozen':'media docena'):'',l?(l+(en?' loose':' sueltos')):''].filter(Boolean).join(' + ')||'0';parts.push(v+' ('+desc+')');left-=v;}});if(left>0)parts.push(left);const d=Math.floor(q/12),h=Math.floor((q%12)/6),l=q%6,desc=[d?(d+(en?' dozen':' docena'+(d===1?'':'s'))):'',h?(en?'half dozen':'media docena'):'',l?(l+(en?' loose':' sueltos')):''].filter(Boolean).join(' + ')||'0',shown=en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:labels[f];return '<div style="padding:5px 0;border-bottom:1px solid #eee"><b>'+shown+(includeNote&&note?' ('+note.replace(/[&<>"]/g,'')+')':'')+':</b> '+q+' ('+desc+')<div class="muted">'+(en?'Packages: ':'Paquetes: ')+parts.join(' + ')+'</div></div>';}
  document.addEventListener('DOMContentLoaded',install);install();
@@ -1492,7 +1493,8 @@ function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlav
  const oldSave=window.saveOrder;if(typeof oldSave==='function')window.saveOrder=async function(e){const q={};all.forEach(f=>q[f]=Number(document.getElementById(f)?.value)||0);const m=window.__tamalesFlavorEditor.collect('order',q);if(m.error){alert(m.error);return;}window.__pendingFlavorMetadata=m;return oldSave.call(this,e);};
  const oldEditSave=window.saveEditedOrder;if(typeof oldEditSave==='function')window.saveEditedOrder=function(e){const q={};all.forEach(f=>q[f]=Number(document.getElementById('edit_'+f)?.value)||0);const m=window.__tamalesFlavorEditor.collect('edit',q);if(m.error){alert(m.error);return;}window.__pendingEditFlavorMetadata=m;return oldEditSave.call(this,e);};
  const oldOpen=window.openOrder;if(typeof oldOpen==='function')window.openOrder=function(){const r=oldOpen.apply(this,arguments);window.__tamalesFlavorEditor.reset('order',null);return r;};
- const oldEdit=window.openEditOrderForClient;if(typeof oldEdit==='function')window.openEditOrderForClient=function(){const r=oldEdit.apply(this,arguments);const id=document.getElementById('editOrderId').value,o=orders.find(x=>String(x.id)===String(id));window.__tamalesFlavorEditor.reset('edit',o||null);return r;};
+ const oldEdit=window.openEditOrderForClient;if(typeof oldEdit==='function')window.openEditOrderForClient=function(){window.__pendingEditFlavorMetadata=null;const r=oldEdit.apply(this,arguments);const modal=document.getElementById('editOrderModal'),id=document.getElementById('editOrderId').value,o=modal&&modal.classList.contains('show')?orders.find(x=>String(x.id)===String(id)):null;if(o)window.__tamalesFlavorEditor.reset('edit',o);return r;};
+ const oldClose=window.closeEditOrder;if(typeof oldClose==='function')window.closeEditOrder=function(){window.__pendingEditFlavorMetadata=null;return oldClose.apply(this,arguments);};
 })();
 </script>
 <script id="seasonPackageLanguage">
