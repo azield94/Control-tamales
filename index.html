@@ -675,12 +675,15 @@ function closeEditReview(){el('editReviewModal').classList.remove('show');}
 function acceptEditReview(){
  const p=pendingEdit;if(!p.id||!p.values){closeEditReview();return;}
  const o=orders.find(x=>Number(x.id)===Number(p.id));if(!o){closeEditReview();return;}
+ const oldOrderTotal=Number((fs.reduce((a,f)=>a+(Number(p.original[f])||0),0)/12*PRICE_PER_DOZEN).toFixed(2));
  const newOrderTotal=Number((fs.reduce((a,f)=>a+(Number(p.values[f])||0),0)/12*PRICE_PER_DOZEN).toFixed(2));
  const paidSoFar=Math.max(0,Number(o.paymentTotal)||0),refundedSoFar=Math.max(0,Number(o.refundTotal)||0);
  const netPaid=Math.max(0,Number((paidSoFar-refundedSoFar).toFixed(2)));
- const adjustment=Number((newOrderTotal-netPaid).toFixed(2));
- // Never create a refund from an unpaid order or from a negative legacy balance.
- if(netPaid>0&&adjustment!==0){pendingEdit.adjustment=adjustment;pendingEdit.amountDue=Math.abs(adjustment);closeEditReview();openModificationPayment();return;}
+ const priceDelta=Number((newOrderTotal-oldOrderTotal).toFixed(2));
+ // Only charge the increase in the order price. For a reduction, refund only money
+ // actually paid above the new order total. An unchanged price never opens payment.
+ const adjustment=priceDelta>0?priceDelta:(priceDelta<0? -Math.max(0,Number((netPaid-newOrderTotal).toFixed(2))):0);
+ if(adjustment!==0){pendingEdit.adjustment=adjustment;pendingEdit.amountDue=Math.abs(adjustment);closeEditReview();openModificationPayment();return;}
  applyPendingEditAndFinish(p,0,0);
 }
 async function applyPendingEditAndFinish(p,netPaid,cashReceived){
