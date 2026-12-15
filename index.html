@@ -86,14 +86,14 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 <div class="row"><div><label id="orderDateLabel">Fecha *</label><input id="date" type="date" required onchange="refreshOrderSlotCapacity()"></div><div>
 <label id="orderScheduleLabel">Horario de entrega *</label>
 <select id="orderSchedulePreset" required onchange="setOrderSchedulePreset();refreshOrderSlotCapacity()">
-<option value="06:00|08:00">6 am a 8 am</option>
-<option value="08:00|10:00">8 am a 10 am</option>
-<option value="10:00|12:00">10 am a 12 pm</option>
-<option value="12:00|14:00">12 a 2 PM</option>
-<option value="14:00|16:00">2 pm a 4 pm</option>
-<option value="16:00|18:00">4 pm a 6 pm</option>
-<option value="18:00|20:00">6 pm a 8 pm</option>
-<option value="20:00|22:00">8 pm a 10 pm</option>
+<option value="06:00|08:00">6:00 AM – 8:00 AM</option>
+<option value="08:00|10:00">8:00 AM – 10:00 AM</option>
+<option value="10:00|12:00">10:00 AM – 12:00 PM</option>
+<option value="12:00|14:00">12:00 PM – 2:00 PM</option>
+<option value="14:00|16:00">2:00 PM – 4:00 PM</option>
+<option value="16:00|18:00">4:00 PM – 6:00 PM</option>
+<option value="18:00|20:00">6:00 PM – 8:00 PM</option>
+<option value="20:00|22:00">8:00 PM – 10:00 PM</option>
 </select>
 <input id="orderStart" type="hidden" value="08:00"><input id="orderEnd" type="hidden" value="10:00"><div id="orderSlotNotice" class="notice" style="display:none;margin-top:8px"></div>
 
