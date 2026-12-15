@@ -113,3 +113,5 @@ where not exists (
 
 -- enforce_public_order_slot_capacity() reads active schedule rows dynamically.
 -- The new slot therefore uses the same shared limit of 150 orders.
+
+notify pgrst, 'reload schema';
