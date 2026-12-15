@@ -530,12 +530,12 @@ function showServedCustomer(key){
  if(!o)return;
  const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0);
  const schedule=[...new Set(c.orders.map(x=>parseSchedule(x).label))].join('<br>');
- const paid=c.orders.reduce((a,x)=>a+(Number(x.paymentTotal)||0),0);
+ const paid=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.paymentTotal)||0),0),amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2));
  const date=o.date||'—';
  const labels=en?{num:'Order ID',name:'Name',phone:'Phone',date:'Date',schedule:'Schedule',qty:'Tamale quantity',total:'Total tamales',paid:'Amount paid',status:'Status',delivered:'Delivered',yes:'Yes'}:{num:'N.º de cliente',name:'Nombre',phone:'Teléfono',date:'Fecha',schedule:'Horario',qty:'Cantidad de tamales',total:'Total de tamales',paid:'Cantidad pagada',status:'Pagado',delivered:'Entregado',yes:'Sí'};
  const flavorNames=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
  let rows='';
- fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0)||o;rows+='<tr><th>'+flavorNames[f]+'</th><td>'+window.__tamalesFlavorDetail(source,f,en)+'</td></tr>';}});
+ fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0)||o;rows+='<tr><th>'+flavorNames[f]+'</th><td>'+window.__tamalesFlavorSummary(c,f,en)+'</td></tr>';}});
  el('servedCustomerTitle').textContent=en?'Served customer information':'Información del cliente despachado';
  el('servedCustomerCloseBtn').textContent=en?'Close':'Aceptar';
  el('servedCustomerInfo').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px"><div><b>'+labels.num+':</b> '+String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—')+'</div><div><b>'+labels.name+':</b> '+c.name+'</div><div><b>'+labels.phone+':</b> '+(c.phone||'—')+'</div><div><b>'+labels.date+':</b> '+date+'</div><div><b>'+labels.schedule+':</b> '+schedule+'</div></div><div><b>'+labels.qty+'</b></div><table style="margin-top:6px">'+rows+'<tr><th>'+labels.total+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+labels.paid+'</th><td><b>$'+money(paid)+'</b></td></tr><tr><th>'+labels.status+'</th><td>✓ '+labels.yes+'</td></tr><tr><th>'+labels.delivered+'</th><td>✓ '+labels.yes+'</td></tr></table></div>';
