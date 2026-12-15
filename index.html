@@ -874,35 +874,25 @@ function addPresentationCount(target,f,qty){
 }
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
- const scheduleGroups={};
+ const groups={},grand={dozens:{},halves:{},loose:{}};
+ fs.forEach(f=>{grand.dozens[f]=0;grand.halves[f]=0;grand.loose[f]=0;});
  orders.forEach(o=>{
    const t=parseSchedule(o),key=(t.start&&t.end)?t.start+'_'+t.end:'sin_horario_'+t.label;
-   if(!scheduleGroups[key]){
-     const counts={dozens:{},halves:{},loose:{}};
-     fs.forEach(f=>{counts.dozens[f]=0;counts.halves[f]=0;counts.loose[f]=0;});
-     scheduleGroups[key]={start:t.start||'99:99',label:t.label,counts};
-   }
-   fs.forEach(f=>{
-     orderFlavorPackages(o,f).forEach(pkg=>addPresentationCount(scheduleGroups[key].counts,f,pkg));
-   });
+   if(!groups[key]){groups[key]={start:t.start||'99:99',label:t.label,counts:{dozens:{},halves:{},loose:{}}};fs.forEach(f=>{groups[key].counts.dozens[f]=0;groups[key].counts.halves[f]=0;groups[key].counts.loose[f]=0;});}
+   fs.forEach(f=>orderFlavorPackages(o,f).forEach(q=>{addPresentationCount(groups[key].counts,f,q);addPresentationCount(grand,f,q);}));
  });
  const mins=t=>{if(!t)return 999999;const [h,mi]=t.split(':').map(Number);return h*60+mi;};
- const sorted=Object.values(scheduleGroups).sort((a,b)=>mins(a.start)-mins(b.start));
+ const sorted=Object.values(groups).sort((a,b)=>mins(a.start)-mins(b.start));
  const renderTable=counts=>{
-   let table='<div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+labels[f]+'</th>').join('')+'</tr>';
-   const row=(label,key)=>{table+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+counts[key][f]+'</td>').join('')+'</tr>';};
-   row(en?'Dozens':'Docenas','dozens');
-   row(en?'1/2 dozen':'1/2 docena','halves');
-   row(en?'Loose':'Sueltos','loose');
-   table+='<tr style="font-weight:800;background:rgba(128,128,128,.10)"><td><b>'+(en?'Total tamales':'Total tamales')+'</b></td>'+fs.map(f=>'<td><b>'+(counts.dozens[f]*12+counts.halves[f]*6+counts.loose[f])+'</b></td>').join('')+'</tr>';
-   return table+'</table></div>';
+   let html='<div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+labels[f]+'</th>').join('')+'</tr>';
+   const addRow=(label,key)=>{html+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+counts[key][f]+'</td>').join('')+'</tr>';};
+   addRow(en?'Dozen':'Docena','dozens');addRow(en?'1/2 dozen':'1/2 docena','halves');addRow(en?'Loose':'Sueltos','loose');
+   return html+'</table></div>';
  };
- let html='';
- sorted.forEach(group=>{
-   html+='<div class="card"><h3 style="margin-top:0">'+escapeHtml(group.label)+'</h3>'+renderTable(group.counts)+'</div>';
- });
- if(!orders.length)html='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
- el('desgloseContent').innerHTML=html;
+ let d='';sorted.forEach(gr=>{d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3>'+renderTable(gr.counts)+'</div>';});
+ if(orders.length)d+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY PRESENTATION':'TOTAL POR PRESENTACIÓN')+'</h3>'+renderTable(grand)+'</div>';
+ if(!orders.length)d='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
+ el('desgloseContent').innerHTML=d;
 }
 function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
 function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
