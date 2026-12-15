@@ -890,7 +890,7 @@ function renderDesglose(){
    addRow(en?'Dozen':'Docena',dozens);
    addRow(en?'1/2 dozen':'1/2 docena',halves);
    addRow(en?'Loose':'Sueltos',loose);
-   d+='</table></div><div style="margin-top:12px"><b>'+(en?'Packages by customer':'Paquetes por cliente')+'</b>';gr.orders.forEach(o=>{let details='';fs.forEach(f=>{if(Number(o[f])>0)details+=window.__tamalesFlavorDetail(o,f,en,false);});d+='<div style="border-top:1px solid #eee;padding:8px 0"><b>'+escapeHtml(o.name||'')+'</b>'+details+'</div>';});d+='</div></div>';
+   d+='</table></div><div style="margin-top:12px"><b>'+(en?'Packages by customer':'Paquetes por cliente')+'</b>';gr.orders.forEach(o=>{let details='';fs.forEach(f=>{if(Number(o[f])>0)details+=window.__tamalesFlavorDetail?window.__tamalesFlavorDetail(o,f,en,false):('<div><b>'+names[f]+':</b> '+Number(o[f])+'</div>');});d+='<div style="border-top:1px solid #eee;padding:8px 0"><b>'+escapeHtml(o.name||'')+'</b>'+details+'</div>';});d+='</div></div>';
  });
  if(orders.length){
    d+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY DOZEN':'TOTAL POR DOCENAS')+'</h3><div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+((en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:names[f]))+'</th>').join('')+'</tr>';
