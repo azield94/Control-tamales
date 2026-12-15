@@ -866,8 +866,11 @@ function orderFlavorPackages(o,f){
  return values.reduce((a,v)=>a+v,0)===qty?values.filter(v=>v>0):[qty];
 }
 function addPresentationCount(target,f,qty){
- const q=Math.max(0,Math.floor(Number(qty)||0));target.dozens[f]+=Math.floor(q/12);
- const rem=q%12;target.halves[f]+=Math.floor(rem/6);target.loose[f]+=rem%6;
+ const q=Math.max(0,Math.floor(Number(qty)||0));
+ const dozens=Math.floor(q/12),rem=q%12;
+ target.dozens[f]+=dozens;
+ if(rem===6)target.halves[f]+=1;
+ else if(rem>0)target.loose[f]+=rem;
 }
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
