@@ -872,10 +872,16 @@ function addPresentationCount(target,f,qty){
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
  const packageLabel=v=>{
-   const q=Math.max(0,Math.floor(Number(v)||0)),d=Math.floor(q/12),rem=q%12,h=Math.floor(rem/6),loose=rem%6,parts=[];
-   if(d)parts.push(d+' '+(en?(d===1?'dozen':'dozens'):(d===1?'docena':'docenas')));
-   if(h)parts.push(en?'1/2 dozen':'1/2 docena');
-   if(loose)parts.push(loose+(en?' loose':' sueltos'));
+   const q=Math.max(0,Math.floor(Number(v)||0)),parts=[];
+   if(q<12){
+     if(q===6)parts.push(en?'1/2 dozen':'1/2 docena');
+     else if(q)parts.push(q+(en?' loose':' sueltos'));
+   }else{
+     const d=Math.floor(q/12),rem=q%12;
+     if(d)parts.push(d+' '+(en?(d===1?'dozen':'dozens'):(d===1?'docena':'docenas')));
+     if(rem===6)parts.push(en?'1/2 dozen':'1/2 docena');
+     else if(rem>0)parts.push(rem+(en?' loose':' sueltos'));
+   }
    return parts.join(' + ')||(en?'0':'0');
  };
  const scheduleGroups={};
