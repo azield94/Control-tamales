@@ -653,7 +653,7 @@ function findEditClient(){
  }
  el('editClientSearch').value='';
  if(matches.length===1){closeEditClientPicker();openEditOrderForClient(encodeURIComponent(matches[0].key));return;}
- const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button style="width:100%;text-align:left" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
+ const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left;background:#B42323;color:#FFFFFF;border:1px solid #981B1B;border-radius:10px;padding:12px" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b style="color:#FFFFFF">'+escapeHtml(c.name)+'</b>'+(c.phone?' — '+escapeHtml(c.phone):'')+'<div style="color:#E5E7EB;font-weight:600;margin-top:3px">'+escapeHtml(parseSchedule(c.orders[0]).label)+'</div></button>').join('')+'</div></div>';
 }
 function saveEditedOrder(e){
  e.preventDefault();
@@ -1233,7 +1233,7 @@ initCloud();
   const navEN=['Home','Customers','Hourly breakdown','Dozen breakdown','Served customers'];
 
   const pairs={
-    'Control de Tamales':'Tamales Control','Tus cambios se guardan en la nube automáticamente.':'Your changes are saved to the cloud automatically.','Papelera':'Trash','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders','Aceptar':'OK',
+    'Control de Tamales':'Tamales Control','Número local':'Local number','Tus cambios se guardan en la nube automáticamente.':'Your changes are saved to the cloud automatically.','Papelera':'Trash','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders','Aceptar':'OK',
     'Inicio':'Home','Clientes':'Customers','Resumen':'Summary',
     'Pedidos':'Orders','Tamales':'Tamales','Entregados':'Delivered','Pendientes':'Pending',
     'Buscar cliente':'Search customer','Buscar':'Search','Nombre o teléfono':'Name or phone',
