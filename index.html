@@ -1233,7 +1233,7 @@ initCloud();
   const navEN=['Home','Customers','Hourly breakdown','Dozen breakdown','Served customers'];
 
   const pairs={
-    'Control de Tamales':'Tamales Control',
+    'Control de Tamales':'Tamales Control','Tus cambios se guardan en la nube automáticamente.':'Your changes are saved to the cloud automatically.','Papelera':'Trash','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders','Aceptar':'OK',
     'Inicio':'Home','Clientes':'Customers','Resumen':'Summary',
     'Pedidos':'Orders','Tamales':'Tamales','Entregados':'Delivered','Pendientes':'Pending',
     'Buscar cliente':'Search customer','Buscar':'Search','Nombre o teléfono':'Name or phone',
@@ -1284,7 +1284,7 @@ initCloud();
     'Enviando correo de recuperación…':'Sending recovery email…','Error al sincronizar:':'Sync error:',
     'No se pudo iniciar la sesión.':'Could not sign in.','Sin horario':'No schedule',
     'Docena':'Dozen','1/2 docena':'1/2 dozen','Sueltos':'Loose',
-    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL',
+    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL','Paquete':'Package','Total:':'Total:','Docenas':'Dozens','Media docena':'Half dozen','Medias docenas':'Half dozens','Sueltos':'Loose','Total por presentación':'Total by presentation','TOTAL POR PRESENTACIÓN':'TOTAL BY PRESENTATION','Desglose por presentación':'Breakdown by presentation','Cantidad':'Quantity','Sabor':'Flavor','Sabores':'Flavors','Notas':'Notes','Nota':'Note','Agregar nota':'Add note','Otro paquete':'Another package','Guardar cambios':'Save changes','Buscar orden':'Search order','Orden':'Order','Ordenes':'Orders','Orden entregada':'Delivered order','Pendiente':'Pending','Pagado':'Paid','No pagado':'Unpaid','Efectivo':'Cash','Tarjeta':'Card','Transferencia':'Transfer','Monto':'Amount','Abonado':'Paid','Restante':'Remaining','Cobro adicional':'Additional payment','Cantidad faltante':'Amount due','Dinero recibido':'Amount received','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders',
     'Cloud':'Cloud'
   };
 
@@ -1303,7 +1303,7 @@ initCloud();
   const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
 
   function translateDirectTextNodes(el){
-    if(!el || el.closest('#languagePicker') || el.closest('td'))return;
+    if(!el || el.closest('#languagePicker'))return;
     for(const node of Array.from(el.childNodes)){
       if(node.nodeType!==Node.TEXT_NODE)continue;
       const raw=node.nodeValue||'', trimmed=raw.trim();
@@ -1317,9 +1317,9 @@ initCloud();
   }
 
   function scan(root=document){
-    root.querySelectorAll('body *').forEach(el=>{
+    root.querySelectorAll('*').forEach(el=>{
       if(el.closest('#languagePicker'))return;
-      if(el.closest('td'))return; // customer/order data stays unchanged
+      if(el.matches('td')){translateDirectTextNodes(el);return;} // translate exact static labels only; customer data remains untouched
       if(el.matches('input,textarea,select')){
         const p=el.getAttribute('placeholder');
         if(p && el.dataset.langPlaceholderEs===undefined){
@@ -1331,7 +1331,7 @@ initCloud();
       if(el.matches('th'))remember(el);
       if(el.children.length===0)remember(el);
       translateDirectTextNodes(el);
-      const aria=el.getAttribute('aria-label');
+      const title=el.getAttribute('title');\n      if(title && el.dataset.langTitleEs===undefined){const en=translateText(title);if(en!==null){el.dataset.langTitleEs=title;el.dataset.langTitleEn=en;}}\n      const aria=el.getAttribute('aria-label');
       if(aria && el.dataset.langAriaEs===undefined){
         const en=translateText(aria);
         if(en!==null){el.dataset.langAriaEs=aria;el.dataset.langAriaEn=en;}
