@@ -530,7 +530,7 @@ function showServedCustomer(key){
  if(!o)return;
  const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0);
  const schedule=[...new Set(c.orders.map(x=>parseSchedule(x).label))].join('<br>');
- const paid=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.paymentTotal)||0),0),amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2));
+ const paid=c.orders.reduce((a,x)=>a+(x.paid===true?Math.max(0,Number(x.paymentTotal)||0):0),0),amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2));
  const date=o.date||'—';
  const labels=en?{num:'Order ID',name:'Name',phone:'Phone',date:'Date',schedule:'Schedule',qty:'Tamale quantity',total:'Total tamales',paid:'Amount paid',status:'Status',delivered:'Delivered',yes:'Yes'}:{num:'N.º de cliente',name:'Nombre',phone:'Teléfono',date:'Fecha',schedule:'Horario',qty:'Cantidad de tamales',total:'Total de tamales',paid:'Cantidad pagada',status:'Pagado',delivered:'Entregado',yes:'Sí'};
  const flavorNames=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
@@ -750,7 +750,7 @@ function showClientResultByKey(key){
  const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0),num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—');
  const o=[...c.orders].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.id)-Number(a.id))[0];if(!o)return;
  const allDelivered=c.orders.length>0&&c.orders.every(x=>x.delivered),allPaid=c.orders.length>0&&c.orders.every(x=>x.paid===true);
- const grossPaid=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.paymentTotal)||0),0),refunds=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
+ const grossPaid=c.orders.reduce((a,x)=>a+(x.paid===true?Math.max(0,Number(x.paymentTotal)||0):0),0),refunds=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
  const amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2)),schedule=[...new Set(c.orders.map(x=>parseSchedule(x).label))].join('<br>');
  const en=langIsEnglish(),date=o.date||'—';
  const fl=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
@@ -762,8 +762,8 @@ function showClientResultByKey(key){
 function showPaymentDetails(encodedKey){
  const key=decodeURIComponent(String(encodedKey||'')),c=findClientByKey(key);if(!c)return;
  const en=langIsEnglish(),qty=c.orders.reduce((sum,o)=>sum+total(o),0),due=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));
- const grossPaid=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.paymentTotal)||0),0),refunds=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
- const received=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.cashReceivedTotal)||0),0);
+ const grossPaid=c.orders.reduce((sum,o)=>sum+(o.paid===true?Math.max(0,Number(o.paymentTotal)||0):0),0),refunds=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
+ const received=c.orders.reduce((sum,o)=>sum+(o.paid===true?Math.max(0,Number(o.cashReceivedTotal)||0):0),0);
  el('paymentDetailsTitle').textContent=en?'Payment details':'Detalles de pago';
  let flavorDetail='';const sums=clientSums(c);fs.forEach(f=>{if(sums[f]>0)flavorDetail+=window.__tamalesFlavorSummary(c,f,en);});
  el('paymentDetailsContent').innerHTML='<div class="card" style="margin:0"><p><b>'+(en?'Tamales':'Cantidad de tamales')+':</b> '+qty+'</p><div>'+flavorDetail+'</div><p><b>'+(en?'Total to pay':'Total a pagar')+':</b> $'+money(due)+'</p><p><b>'+(en?'Amount paid':'Total pagado')+':</b> $'+money(paid)+'</p>'+(refunds>0?'<p><b>'+(en?'Refunds':'Devoluciones')+':</b> $'+money(refunds)+'</p>':'')+'<p style="margin-bottom:0"><b>'+(en?'Cash received':'Efectivo recibido')+':</b> $'+money(received)+'</p></div>';
