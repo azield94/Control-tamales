@@ -1317,7 +1317,10 @@ initCloud();
   }
 
   function scan(root=document){
-    root.querySelectorAll('*').forEach(el=>{
+    const elements=[];
+    if(root.nodeType===Node.ELEMENT_NODE)elements.push(root);
+    elements.push(...root.querySelectorAll('*'));
+    elements.forEach(el=>{
       if(el.closest('#languagePicker'))return;
       if(el.matches('td')){translateDirectTextNodes(el);return;} // translate exact static labels only; customer data remains untouched
       if(el.matches('input,textarea,select')){
@@ -1356,6 +1359,9 @@ initCloud();
     });
     document.querySelectorAll('[data-lang-aria-es]').forEach(el=>{
       el.setAttribute('aria-label',lang==='en'?el.dataset.langAriaEn:el.dataset.langAriaEs);
+    });
+    document.querySelectorAll('[data-lang-title-es]').forEach(el=>{
+      el.setAttribute('title',lang==='en'?el.dataset.langTitleEn:el.dataset.langTitleEs);
     });
     document.querySelectorAll('[data-lang-title-es]').forEach(el=>{
       el.setAttribute('title',lang==='en'?el.dataset.langTitleEn:el.dataset.langTitleEs);
