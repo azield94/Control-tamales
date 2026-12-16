@@ -1357,6 +1357,9 @@ initCloud();
     document.querySelectorAll('[data-lang-aria-es]').forEach(el=>{
       el.setAttribute('aria-label',lang==='en'?el.dataset.langAriaEn:el.dataset.langAriaEs);
     });
+    document.querySelectorAll('[data-lang-title-es]').forEach(el=>{
+      el.setAttribute('title',lang==='en'?el.dataset.langTitleEn:el.dataset.langTitleEs);
+    });
     const modalTexts={
       orderModalTitle:lang==='en'?'New order':'Nuevo pedido',
       chargeTitle:lang==='en'?'Charge':'Cobrar', chargeInstruction:lang==='en'?'Enter the customer name or phone number to find the order.':'Escribe el nombre o teléfono del cliente para buscar su pedido.', chargeSearchBtn:lang==='en'?'Search customer':'Buscar cliente', pricePerDozenLabel:lang==='en'?'Price per dozen':'Precio por docena', applyPriceBtn:lang==='en'?'Apply':'Aplicar', paymentTitle:lang==='en'?'Charge order':'Cobrar pedido', paymentTotalLabel:lang==='en'?'Total':'Total', receivedLabel:lang==='en'?'Amount received':'Monto recibido', confirmPaymentBtn:lang==='en'?'Confirm payment':'Confirmar cobro', chargeBtn:lang==='en'?'💵 Charge':'💵 Cobrar',
@@ -1427,8 +1430,16 @@ initCloud();
   scan();
   apply();
 
-  // No observar todo el body: render() reemplaza mucho DOM y un MutationObserver aquí
-  // puede crear ciclos de traducción, ralentizar la app y dejar botones sin respuesta.
+  // Translate newly rendered static labels without changing customer-entered values.
+  const languageObserver=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType===Node.ELEMENT_NODE)scan(node);
+        else if(node.nodeType===Node.TEXT_NODE&&node.parentElement)translateDirectTextNodes(node.parentElement);
+      }
+    }
+  });
+  languageObserver.observe(document.body,{childList:true,subtree:true});
 
   function setLang(next){
     lang=next==='en'?'en':'es';
@@ -1436,6 +1447,7 @@ initCloud();
     main.setAttribute('aria-expanded','false');
     apply();
     if(typeof render==='function') render();
+    scan();apply();
     if(typeof updateSeasonResetLanguage==='function') updateSeasonResetLanguage();
   }
   main.addEventListener('click',()=>{ setLang(lang==='es'?'en':'es'); });
