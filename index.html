@@ -530,7 +530,7 @@ function showServedCustomer(key){
  if(!o)return;
  const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0);
  const schedule=[...new Set(c.orders.map(x=>parseSchedule(x).label))].join('<br>');
- const paid=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.paymentTotal)||0),0),amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2));
+ const paid=c.orders.reduce((a,x)=>a+(x.paid===true?Math.max(0,Number(x.paymentTotal)||0):0),0),amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2));
  const date=o.date||'—';
  const labels=en?{num:'Order ID',name:'Name',phone:'Phone',date:'Date',schedule:'Schedule',qty:'Tamale quantity',total:'Total tamales',paid:'Amount paid',status:'Status',delivered:'Delivered',yes:'Yes'}:{num:'N.º de cliente',name:'Nombre',phone:'Teléfono',date:'Fecha',schedule:'Horario',qty:'Cantidad de tamales',total:'Total de tamales',paid:'Cantidad pagada',status:'Pagado',delivered:'Entregado',yes:'Sí'};
  const flavorNames=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
@@ -661,7 +661,7 @@ function saveEditedOrder(e){
  const s0=el('editStart').value,s1=el('editEnd').value;if(!s0||!s1)return alert(langIsEnglish()?'Enter the start and end times.':'Escribe la hora desde y hasta.');if(s0>=s1)return alert(langIsEnglish()?'The end time must be after the start time.':'La hora final debe ser después de la inicial.');
  const editPhone=canonicalPhone('editPhoneCountry','editPhone').replace(/^\+1/,'');if(!editPhone||phoneDigits(editPhone).length<7)return alert(langIsEnglish()?'Enter a valid phone number.':'Escribe un número de teléfono válido.'); const values={start:s0,end:s1,phone:editPhone};fs.forEach(f=>values[f]=Number(el('edit_'+f).value)||0);if(!fs.some(f=>values[f]>0))return alert('Agrega al menos un tamal.');
  const original={start:o.start||parseSchedule(o).start||'',end:o.end||parseSchedule(o).end||'',scheduleLabel:o.scheduleLabel||parseSchedule(o).label};fs.forEach(f=>original[f]=Number(o[f])||0);
- values.flavorNotes=window.__pendingEditFlavorMetadata?window.__pendingEditFlavorMetadata.notes:(o.flavorNotes||{});values.flavorPackages=window.__pendingEditFlavorMetadata?window.__pendingEditFlavorMetadata.packages:(o.flavorPackages||{});window.__pendingEditFlavorMetadata=null;pendingEdit={id:Number(o.id),key:orderClientKey(o),values,original,allowDelivered:pendingEdit.allowDelivered};
+ values.flavorNotes=window.__pendingEditFlavorMetadata?window.__pendingEditFlavorMetadata.notes:(o.flavorNotes||{});values.flavorPackages=window.__pendingEditFlavorMetadata?window.__pendingEditFlavorMetadata.packages:(o.flavorPackages||o.flavor_packages||{});window.__pendingEditFlavorMetadata=null;pendingEdit={id:Number(o.id),key:orderClientKey(o),values,original,allowDelivered:pendingEdit.allowDelivered};
  const en=langIsEnglish(),fl=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
  let rows='';fs.forEach(f=>rows+='<tr><th>'+fl[f]+'</th><td>'+original[f]+'</td><td>'+values[f]+'</td></tr>');
  rows+='<tr><th>'+(en?'Schedule':'Horario')+'</th><td>'+fmt(original.start||'00:00')+' – '+fmt(original.end||'00:00')+'</td><td>'+fmt(values.start)+' – '+fmt(values.end)+'</td></tr>';
@@ -675,18 +675,26 @@ function closeEditReview(){el('editReviewModal').classList.remove('show');}
 function acceptEditReview(){
  const p=pendingEdit;if(!p.id||!p.values){closeEditReview();return;}
  const o=orders.find(x=>Number(x.id)===Number(p.id));if(!o){closeEditReview();return;}
+ const oldOrderTotal=Number((fs.reduce((a,f)=>a+(Number(p.original[f])||0),0)/12*PRICE_PER_DOZEN).toFixed(2));
  const newOrderTotal=Number((fs.reduce((a,f)=>a+(Number(p.values[f])||0),0)/12*PRICE_PER_DOZEN).toFixed(2));
  const paidSoFar=Math.max(0,Number(o.paymentTotal)||0),refundedSoFar=Math.max(0,Number(o.refundTotal)||0);
  const netPaid=Math.max(0,Number((paidSoFar-refundedSoFar).toFixed(2)));
- const adjustment=Number((newOrderTotal-netPaid).toFixed(2));
- // Never create a refund from an unpaid order or from a negative legacy balance.
- if(netPaid>0&&adjustment!==0){pendingEdit.adjustment=adjustment;pendingEdit.amountDue=Math.abs(adjustment);closeEditReview();openModificationPayment();return;}
+ // A modification adjusts only the price difference, never the entire unpaid balance.
+ // paymentTotal is counted as a payment only while the order is marked paid.
+ const hasRecordedPayment=o.paid===true&&netPaid>0;
+ const adjustment=Number((newOrderTotal-oldOrderTotal).toFixed(2));
+ if(hasRecordedPayment&&adjustment!==0){
+   const applicableAdjustment=adjustment<0?-Math.min(Math.abs(adjustment),netPaid):adjustment;
+   pendingEdit.adjustment=applicableAdjustment;
+   pendingEdit.amountDue=Math.abs(applicableAdjustment);
+   closeEditReview();openModificationPayment();return;
+ }
  applyPendingEditAndFinish(p,0,0);
 }
 async function applyPendingEditAndFinish(p,netPaid,cashReceived){
  const o=orders.find(x=>Number(x.id)===Number(p.id));if(!o)return;const old={...o};
  fs.forEach(f=>o[f]=Math.max(0,Math.floor(Number(p.values[f])||0)));
- o.flavorNotes=p.values.flavorNotes||o.flavorNotes||{};o.flavorPackages=p.values.flavorPackages||o.flavorPackages||{};
+ o.flavorNotes=p.values.flavorNotes||o.flavorNotes||o.flavor_notes||{};o.flavorPackages=p.values.flavorPackages||o.flavorPackages||o.flavor_packages||{};
  o.phone=p.values.phone;o.start=p.values.start;o.end=p.values.end;o.scheduleId='custom_'+p.values.start+'_'+p.values.end;o.scheduleLabel=fmt(p.values.start)+' – '+fmt(p.values.end);
  const currentPaid=Math.max(0,Number(o.paymentTotal)||0),currentRefunds=Math.max(0,Number(o.refundTotal)||0);
  if(netPaid<0){const refund=Math.min(Math.abs(netPaid),Math.max(0,currentPaid-currentRefunds));if(refund>0)o.refundTotal=Number((currentRefunds+refund).toFixed(2));}
@@ -742,11 +750,11 @@ function showClientResultByKey(key){
  const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0),num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—');
  const o=[...c.orders].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.id)-Number(a.id))[0];if(!o)return;
  const allDelivered=c.orders.length>0&&c.orders.every(x=>x.delivered),allPaid=c.orders.length>0&&c.orders.every(x=>x.paid===true);
- const grossPaid=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.paymentTotal)||0),0),refunds=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
+ const grossPaid=c.orders.reduce((a,x)=>a+(x.paid===true?Math.max(0,Number(x.paymentTotal)||0):0),0),refunds=c.orders.reduce((a,x)=>a+Math.max(0,Number(x.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
  const amountDue=Number((ct/12*PRICE_PER_DOZEN).toFixed(2)),schedule=[...new Set(c.orders.map(x=>parseSchedule(x).label))].join('<br>');
  const en=langIsEnglish(),date=o.date||'—';
  const fl=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
- let rows='';fs.forEach(f=>{if(sums[f]>0)rows+='<tr><th>'+fl[f]+'</th><td>'+window.__tamalesFlavorSummary(c,f,en)+'</td></tr>';});
+ let rows='';fs.forEach(f=>{if(sums[f]>0)rows+='<tr><th>'+fl[f]+'</th><td>'+window.__tamalesClientFlavorSummary(c,f,en)+'</td></tr>';});
  el('clientResultTitle').textContent=en?'Customer information':'Información del cliente';
  el('clientResult').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px"><div><b>'+(en?'Order ID':'ID orden')+':</b> '+escapeHtml(num)+'</div><div><b>'+(en?'Name':'Nombre')+':</b> '+escapeHtml(c.name)+'</div><div><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(c.phone||'—')+'</div><div><b>'+(en?'Date':'Fecha')+':</b> '+escapeHtml(date)+'</div><div><b>'+(en?'Schedule':'Horario')+':</b> '+schedule+'</div></div><table><tr><th colspan="2">'+(en?'Flavors':'Sabores')+'</th></tr>'+rows+'<tr><th>'+(en?'Total tamales':'Total de tamales')+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+(en?'Total to pay':'Total a pagar')+'</th><td><b>$'+money(amountDue)+'</b></td></tr><tr><th>'+(en?'Amount paid':'Total pagado')+'</th><td><b>$'+money(paid)+'</b></td></tr>'+(refunds>0?'<tr><th>'+(en?'Refunds':'Devoluciones')+'</th><td>$'+money(refunds)+'</td></tr>':'')+'<tr><th>'+(en?'Paid':'Pagado')+'</th><td>✓ '+(allPaid?(en?'Yes':'Sí'):'No')+'</td></tr><tr><th>'+(en?'Delivered':'Entregado')+'</th><td>✓ '+(allDelivered?(en?'Yes':'Sí'):'No')+'</td></tr></table><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" class="primary" onclick="closeClientResult();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')">'+(en?'Modify order':'Modificar orden')+'</button>'+((allPaid&&allDelivered)?'<button type="button" class="primary" onclick="showPaymentDetails(\''+encodeURIComponent(c.key)+'\')">'+(en?'Payment details':'Detalles de pago')+'</button>':'<button type="button" class="primary" onclick="chargeFromHomeResult(\''+encodeURIComponent(c.key)+'\')">💵 '+(en?'Charge':'Cobrar')+'</button>')+'</div></div>';
  el('clientResultModal').classList.add('show');
@@ -754,8 +762,8 @@ function showClientResultByKey(key){
 function showPaymentDetails(encodedKey){
  const key=decodeURIComponent(String(encodedKey||'')),c=findClientByKey(key);if(!c)return;
  const en=langIsEnglish(),qty=c.orders.reduce((sum,o)=>sum+total(o),0),due=Number((qty/12*PRICE_PER_DOZEN).toFixed(2));
- const grossPaid=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.paymentTotal)||0),0),refunds=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
- const received=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.cashReceivedTotal)||0),0);
+ const grossPaid=c.orders.reduce((sum,o)=>sum+(o.paid===true?Math.max(0,Number(o.paymentTotal)||0):0),0),refunds=c.orders.reduce((sum,o)=>sum+Math.max(0,Number(o.refundTotal)||0),0),paid=Math.max(0,Number((grossPaid-refunds).toFixed(2)));
+ const received=c.orders.reduce((sum,o)=>sum+(o.paid===true?Math.max(0,Number(o.cashReceivedTotal)||0):0),0);
  el('paymentDetailsTitle').textContent=en?'Payment details':'Detalles de pago';
  let flavorDetail='';const sums=clientSums(c);fs.forEach(f=>{if(sums[f]>0)flavorDetail+=window.__tamalesFlavorSummary(c,f,en);});
  el('paymentDetailsContent').innerHTML='<div class="card" style="margin:0"><p><b>'+(en?'Tamales':'Cantidad de tamales')+':</b> '+qty+'</p><div>'+flavorDetail+'</div><p><b>'+(en?'Total to pay':'Total a pagar')+':</b> $'+money(due)+'</p><p><b>'+(en?'Amount paid':'Total pagado')+':</b> $'+money(paid)+'</p>'+(refunds>0?'<p><b>'+(en?'Refunds':'Devoluciones')+':</b> $'+money(refunds)+'</p>':'')+'<p style="margin-bottom:0"><b>'+(en?'Cash received':'Efectivo recibido')+':</b> $'+money(received)+'</p></div>';
@@ -860,14 +868,17 @@ function setClientPaidFromSearch(encodedKey,checked){
 
 function orderFlavorPackages(o,f){
  const qty=Math.max(0,Math.floor(Number(o&&o[f])||0));if(!qty)return [];
- const raw=o&&o.flavorPackages&&Array.isArray(o.flavorPackages[f])?o.flavorPackages[f]:null;
+ const savedPackages=o&&(o.flavorPackages||o.flavor_packages),raw=savedPackages&&Array.isArray(savedPackages[f])?savedPackages[f]:null;
  if(!raw||!raw.length)return [qty];
  const values=raw.map(v=>Math.max(0,Math.floor(Number(v)||0)));
  return values.reduce((a,v)=>a+v,0)===qty?values.filter(v=>v>0):[qty];
 }
 function addPresentationCount(target,f,qty){
- const q=Math.max(0,Math.floor(Number(qty)||0));target.dozens[f]+=Math.floor(q/12);
- const rem=q%12;target.halves[f]+=Math.floor(rem/6);target.loose[f]+=rem%6;
+ const q=Math.max(0,Math.floor(Number(qty)||0));
+ const dozens=Math.floor(q/12),rem=q%12;
+ target.dozens[f]+=dozens;
+ if(rem===6)target.halves[f]+=1;
+ else if(rem>0)target.loose[f]+=rem;
 }
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
@@ -1456,11 +1467,14 @@ initCloud();
  const packageBox=document.getElementById((prefix?'edit_packages_':'packages_')+f);
  const updatePackageTotal=()=>{const sum=[...packageBox.querySelectorAll('input')].reduce((a,x)=>a+Math.max(0,Math.floor(Number(x.value)||0)),0);q.value=String(sum);const total=packageBox.parentElement.querySelector('.packageTotal');if(total)total.textContent='Total: '+sum+' tamales';};
  packageBox.addEventListener('input',updatePackageTotal);
+ // Selecciona el cero al entrar al campo de cada paquete para poder reemplazarlo al escribir.
+ packageBox.addEventListener('focusin',event=>{const input=event.target;if(input&&input.matches('input.packageQty')&&input.value==='0')input.value='';});
+ packageBox.addEventListener('focusout',event=>{const input=event.target;if(input&&input.matches('input.packageQty')&&input.value===''){input.value='0';updatePackageTotal();}});
 }
 function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlavor('edit',f);});all.forEach(f=>{editor('',f);editor('edit',f);});}
  window.addPackageInput=function(kind,f){const b=document.getElementById((kind==='edit'?'edit_packages_':'packages_')+f);if(!b)return;const i=document.createElement('input');i.className='packageQty';i.type='number';i.min='0';i.step='1';i.value='0';i.placeholder=(document.documentElement.lang==='en'?'Package ':'Paquete ')+(b.children.length+1);i.setAttribute('aria-label',i.placeholder);b.appendChild(i);};
  window.toggleFlavorNote=function(kind,f){const wrap=document.getElementById((kind==='edit'?'edit_note_wrap_':'note_wrap_')+f);if(!wrap)return;wrap.hidden=!wrap.hidden;if(!wrap.hidden){const input=wrap.querySelector('input');if(input)input.focus();}};
- window.__tamalesFlavorEditor={reset(prefix,o){const e=prefix==='edit';all.forEach(f=>{const q=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!q||!b)return;const qty=Number(o&&o[f])||0;if(n)n.value=o&&o.flavorNotes?o.flavorNotes[f]||'':'';const noteWrap=document.getElementById((e?'edit_note_wrap_':'note_wrap_')+f);if(noteWrap)noteWrap.hidden=!(n&&n.value.trim());const raw=o&&o.flavorPackages&&Array.isArray(o.flavorPackages[f])&&o.flavorPackages[f].length?o.flavorPackages[f]:[qty],rawSum=raw.reduce((a,v)=>a+(Number(v)||0),0),p=rawSum===qty?raw:[qty];b.innerHTML='';p.forEach((v,i)=>{const x=document.createElement('input');x.className='packageQty';x.type='number';x.min='0';x.step='1';x.value=String(Number(v)||0);x.placeholder='Paquete '+(i+1);b.appendChild(x);});const total=b.parentElement.querySelector('.packageTotal');if(total)total.textContent='Total: '+qty+' tamales';});},collect(prefix,qtys){const e=prefix==='edit',notes={},packages={};for(const f of all){const qel=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!b||!qel)continue;const vals=[...b.querySelectorAll('input')].map(x=>Math.max(0,Math.floor(Number(x.value)||0))),sum=vals.reduce((a,v)=>a+v,0);qel.value=String(sum);qtys[f]=sum;notes[f]=n?n.value.trim():'';packages[f]=vals.filter((v,i)=>v>0||vals.length===1);}return {notes,packages};}};
+ window.__tamalesFlavorEditor={reset(prefix,o){const e=prefix==='edit';all.forEach(f=>{const q=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!q||!b)return;const qty=Number(o&&o[f])||0;if(n)n.value=o&&(o.flavorNotes||o.flavor_notes)?(o.flavorNotes||o.flavor_notes)[f]||'':'';const noteWrap=document.getElementById((e?'edit_note_wrap_':'note_wrap_')+f);if(noteWrap)noteWrap.hidden=!(n&&n.value.trim());const savedPackages=o&&(o.flavorPackages||o.flavor_packages),raw=savedPackages&&Array.isArray(savedPackages[f])&&savedPackages[f].length?savedPackages[f]:[qty],rawSum=raw.reduce((a,v)=>a+(Number(v)||0),0),p=rawSum===qty?raw:[qty];b.innerHTML='';p.forEach((v,i)=>{const x=document.createElement('input');x.className='packageQty';x.type='number';x.min='0';x.step='1';x.value=String(Number(v)||0);x.placeholder='Paquete '+(i+1);b.appendChild(x);});const total=b.parentElement.querySelector('.packageTotal');if(total)total.textContent='Total: '+qty+' tamales';});},collect(prefix,qtys){const e=prefix==='edit',notes={},packages={};for(const f of all){const qel=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!b||!qel)continue;const vals=[...b.querySelectorAll('input')].map(x=>Math.max(0,Math.floor(Number(x.value)||0))),sum=vals.reduce((a,v)=>a+v,0);qel.value=String(sum);qtys[f]=sum;notes[f]=n?n.value.trim():'';packages[f]=vals.filter((v,i)=>v>0||vals.length===1);}return {notes,packages};}};
  window.__tamalesFlavorSummary=function(c,f,en){
  const qty=(c.orders||[]).reduce((a,o)=>a+Math.max(0,Math.floor(Number(o&&o[f])||0)),0),packages=[];
  (c.orders||[]).forEach(o=>orderFlavorPackages(o,f).forEach(v=>packages.push(v)));
@@ -1468,6 +1482,14 @@ function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlav
  const d=Math.floor(qty/12),h=Math.floor((qty%12)/6),l=qty%6,parts=[];if(d)parts.push(String(d));if(h)parts.push('1/2');let totalLabel=parts.join(' ');if(parts.length)totalLabel+=' '+(en?(d===1&&!h?'dozen':'dozens'):(d===1&&!h?'docena':'docenas'));if(l)totalLabel+=(totalLabel?' + ':'')+l+(en?' loose':' sueltos');if(!totalLabel)totalLabel='0';
  const shown=en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:labels[f];
  return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>'+shown+': '+totalLabel+'</b><div class="muted">('+packages.map(formatUnit).join(' + ')+')</div></div>';
+ };
+ window.__tamalesClientFlavorSummary=function(c,f,en){
+ const orders=c.orders||[],qty=orders.reduce((a,o)=>a+Math.max(0,Math.floor(Number(o&&o[f])||0)),0),packages=[],notes=[];
+ orders.forEach(o=>{orderFlavorPackages(o,f).forEach(v=>packages.push(Math.max(0,Math.floor(Number(v)||0))));const note=String(o&&(o.flavorNotes||o.flavor_notes)&&(o.flavorNotes||o.flavor_notes)[f]||'').trim();if(note&&!notes.includes(note))notes.push(note);});
+ const dozens=Math.floor(qty/12),loose=qty%12;
+ const amount=(dozens?dozens+' '+(en?(dozens===1?'dozen':'dozens'):(dozens===1?'docena':'docenas')):'')+(dozens&&loose?' ':'')+(loose?loose+(en?' tamales':' tamales'):'');
+ const safeNotes=notes.map(note=>note.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])));
+ return '<b>'+(amount||'0')+'</b> <span class="muted">('+packages.join(', ')+')</span>'+(safeNotes.length?'<div class="muted">'+(en?'Note: ':'Nota: ')+safeNotes.join(' · ')+'</div>':'');
  };
  window.__tamalesFlavorDetail=function(o,f,en,includeNote=true){const q=Math.max(0,Number(o[f])||0),note=o.flavorNotes&&o.flavorNotes[f]?String(o.flavorNotes[f]).trim():'',raw=o.flavorPackages&&Array.isArray(o.flavorPackages[f])&&o.flavorPackages[f].length?o.flavorPackages[f]:[q],p=raw.reduce((a,v)=>a+(Number(v)||0),0)===q?raw:[q],parts=[];let left=q;p.forEach(v=>{v=Math.max(0,Number(v)||0);if(v>0){const d=Math.floor(v/12),h=Math.floor((v%12)/6),l=v%6,desc=[d?(d+(en?' dozen':' docena'+(d===1?'':'s'))):'',h?(en?'half dozen':'media docena'):'',l?(l+(en?' loose':' sueltos')):''].filter(Boolean).join(' + ')||'0';parts.push(v+' ('+desc+')');left-=v;}});if(left>0)parts.push(left);const d=Math.floor(q/12),h=Math.floor((q%12)/6),l=q%6,desc=[d?(d+(en?' dozen':' docena'+(d===1?'':'s'))):'',h?(en?'half dozen':'media docena'):'',l?(l+(en?' loose':' sueltos')):''].filter(Boolean).join(' + ')||'0',shown=en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:labels[f];return '<div style="padding:5px 0;border-bottom:1px solid #eee"><b>'+shown+(includeNote&&note?' ('+note.replace(/[&<>"]/g,'')+')':'')+':</b> '+q+' ('+desc+')<div class="muted">'+(en?'Packages: ':'Paquetes: ')+parts.join(' + ')+'</div></div>';}
  document.addEventListener('DOMContentLoaded',install);install();
@@ -1479,7 +1501,8 @@ function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlav
  const oldSave=window.saveOrder;if(typeof oldSave==='function')window.saveOrder=async function(e){const q={};all.forEach(f=>q[f]=Number(document.getElementById(f)?.value)||0);const m=window.__tamalesFlavorEditor.collect('order',q);if(m.error){alert(m.error);return;}window.__pendingFlavorMetadata=m;return oldSave.call(this,e);};
  const oldEditSave=window.saveEditedOrder;if(typeof oldEditSave==='function')window.saveEditedOrder=function(e){const q={};all.forEach(f=>q[f]=Number(document.getElementById('edit_'+f)?.value)||0);const m=window.__tamalesFlavorEditor.collect('edit',q);if(m.error){alert(m.error);return;}window.__pendingEditFlavorMetadata=m;return oldEditSave.call(this,e);};
  const oldOpen=window.openOrder;if(typeof oldOpen==='function')window.openOrder=function(){const r=oldOpen.apply(this,arguments);window.__tamalesFlavorEditor.reset('order',null);return r;};
- const oldEdit=window.openEditOrderForClient;if(typeof oldEdit==='function')window.openEditOrderForClient=function(){const r=oldEdit.apply(this,arguments);const id=document.getElementById('editOrderId').value,o=orders.find(x=>String(x.id)===String(id));window.__tamalesFlavorEditor.reset('edit',o||null);return r;};
+ const oldEdit=window.openEditOrderForClient;if(typeof oldEdit==='function')window.openEditOrderForClient=function(){window.__pendingEditFlavorMetadata=null;const r=oldEdit.apply(this,arguments);const modal=document.getElementById('editOrderModal'),id=document.getElementById('editOrderId').value,o=modal&&modal.classList.contains('show')?orders.find(x=>String(x.id)===String(id)):null;if(o)window.__tamalesFlavorEditor.reset('edit',o);return r;};
+ const oldClose=window.closeEditOrder;if(typeof oldClose==='function')window.closeEditOrder=function(){window.__pendingEditFlavorMetadata=null;return oldClose.apply(this,arguments);};
 })();
 </script>
 <script id="seasonPackageLanguage">
