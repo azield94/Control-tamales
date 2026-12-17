@@ -653,7 +653,7 @@ function findEditClient(){
  }
  el('editClientSearch').value='';
  if(matches.length===1){closeEditClientPicker();openEditOrderForClient(encodeURIComponent(matches[0].key));return;}
- const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button style="width:100%;text-align:left" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
+ const en=langIsEnglish();el('editClientPreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left;background:#B42323;color:#FFFFFF;border:1px solid #981B1B;border-radius:10px;padding:12px" onclick="closeEditClientPicker();openEditOrderForClient(\''+encodeURIComponent(c.key)+'\')"><b style="color:#FFFFFF">'+escapeHtml(c.name)+'</b>'+(c.phone?' — '+escapeHtml(c.phone):'')+'<div style="color:#E5E7EB;font-weight:600;margin-top:3px">'+escapeHtml(parseSchedule(c.orders[0]).label)+'</div></button>').join('')+'</div></div>';
 }
 function saveEditedOrder(e){
  e.preventDefault();
@@ -1233,7 +1233,7 @@ initCloud();
   const navEN=['Home','Customers','Hourly breakdown','Dozen breakdown','Served customers'];
 
   const pairs={
-    'Control de Tamales':'Tamales Control',
+    'Control de Tamales':'Tamales Control','Número local':'Local number','Tus cambios se guardan en la nube automáticamente.':'Your changes are saved to the cloud automatically.','Papelera':'Trash','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders','Aceptar':'OK',
     'Inicio':'Home','Clientes':'Customers','Resumen':'Summary',
     'Pedidos':'Orders','Tamales':'Tamales','Entregados':'Delivered','Pendientes':'Pending',
     'Buscar cliente':'Search customer','Buscar':'Search','Nombre o teléfono':'Name or phone',
@@ -1284,7 +1284,7 @@ initCloud();
     'Enviando correo de recuperación…':'Sending recovery email…','Error al sincronizar:':'Sync error:',
     'No se pudo iniciar la sesión.':'Could not sign in.','Sin horario':'No schedule',
     'Docena':'Dozen','1/2 docena':'1/2 dozen','Sueltos':'Loose',
-    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL',
+    'TOTALES FINALES':'FINAL TOTALS','TOTAL FINAL':'FINAL TOTAL','Paquete':'Package','Total:':'Total:','Docenas':'Dozens','Media docena':'Half dozen','Medias docenas':'Half dozens','Sueltos':'Loose','Total por presentación':'Total by presentation','TOTAL POR PRESENTACIÓN':'TOTAL BY PRESENTATION','Desglose por presentación':'Breakdown by presentation','Cantidad':'Quantity','Sabor':'Flavor','Sabores':'Flavors','Notas':'Notes','Nota':'Note','Agregar nota':'Add note','Otro paquete':'Another package','Guardar cambios':'Save changes','Buscar orden':'Search order','Orden':'Order','Ordenes':'Orders','Orden entregada':'Delivered order','Pendiente':'Pending','Pagado':'Paid','No pagado':'Unpaid','Efectivo':'Cash','Tarjeta':'Card','Transferencia':'Transfer','Monto':'Amount','Abonado':'Paid','Restante':'Remaining','Cobro adicional':'Additional payment','Cantidad faltante':'Amount due','Dinero recibido':'Amount received','Total efectivo':'Cash total','Pedidos cobrados':'Paid orders',
     'Cloud':'Cloud'
   };
 
@@ -1303,7 +1303,7 @@ initCloud();
   const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
 
   function translateDirectTextNodes(el){
-    if(!el || el.closest('#languagePicker') || el.closest('td'))return;
+    if(!el || el.closest('#languagePicker'))return;
     for(const node of Array.from(el.childNodes)){
       if(node.nodeType!==Node.TEXT_NODE)continue;
       const raw=node.nodeValue||'', trimmed=raw.trim();
@@ -1317,9 +1317,12 @@ initCloud();
   }
 
   function scan(root=document){
-    root.querySelectorAll('body *').forEach(el=>{
+    const elements=[];
+    if(root.nodeType===Node.ELEMENT_NODE)elements.push(root);
+    elements.push(...root.querySelectorAll('*'));
+    elements.forEach(el=>{
       if(el.closest('#languagePicker'))return;
-      if(el.closest('td'))return; // customer/order data stays unchanged
+      if(el.matches('td')){translateDirectTextNodes(el);return;} // translate exact static labels only; customer data remains untouched
       if(el.matches('input,textarea,select')){
         const p=el.getAttribute('placeholder');
         if(p && el.dataset.langPlaceholderEs===undefined){
@@ -1331,6 +1334,8 @@ initCloud();
       if(el.matches('th'))remember(el);
       if(el.children.length===0)remember(el);
       translateDirectTextNodes(el);
+      const title=el.getAttribute('title');
+      if(title && el.dataset.langTitleEs===undefined){const en=translateText(title);if(en!==null){el.dataset.langTitleEs=title;el.dataset.langTitleEn=en;}}
       const aria=el.getAttribute('aria-label');
       if(aria && el.dataset.langAriaEs===undefined){
         const en=translateText(aria);
@@ -1354,6 +1359,12 @@ initCloud();
     });
     document.querySelectorAll('[data-lang-aria-es]').forEach(el=>{
       el.setAttribute('aria-label',lang==='en'?el.dataset.langAriaEn:el.dataset.langAriaEs);
+    });
+    document.querySelectorAll('[data-lang-title-es]').forEach(el=>{
+      el.setAttribute('title',lang==='en'?el.dataset.langTitleEn:el.dataset.langTitleEs);
+    });
+    document.querySelectorAll('[data-lang-title-es]').forEach(el=>{
+      el.setAttribute('title',lang==='en'?el.dataset.langTitleEn:el.dataset.langTitleEs);
     });
     const modalTexts={
       orderModalTitle:lang==='en'?'New order':'Nuevo pedido',
@@ -1425,8 +1436,16 @@ initCloud();
   scan();
   apply();
 
-  // No observar todo el body: render() reemplaza mucho DOM y un MutationObserver aquí
-  // puede crear ciclos de traducción, ralentizar la app y dejar botones sin respuesta.
+  // Translate newly rendered static labels without changing customer-entered values.
+  const languageObserver=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType===Node.ELEMENT_NODE)scan(node);
+        else if(node.nodeType===Node.TEXT_NODE&&node.parentElement)translateDirectTextNodes(node.parentElement);
+      }
+    }
+  });
+  languageObserver.observe(document.body,{childList:true,subtree:true});
 
   function setLang(next){
     lang=next==='en'?'en':'es';
@@ -1434,6 +1453,7 @@ initCloud();
     main.setAttribute('aria-expanded','false');
     apply();
     if(typeof render==='function') render();
+    scan();apply();
     if(typeof updateSeasonResetLanguage==='function') updateSeasonResetLanguage();
   }
   main.addEventListener('click',()=>{ setLang(lang==='es'?'en':'es'); });
@@ -1474,7 +1494,7 @@ initCloud();
 function install(){['res','queso_con_salsa'].forEach(f=>{addFlavor('',f);addFlavor('edit',f);});all.forEach(f=>{editor('',f);editor('edit',f);});}
  window.addPackageInput=function(kind,f){const b=document.getElementById((kind==='edit'?'edit_packages_':'packages_')+f);if(!b)return;const i=document.createElement('input');i.className='packageQty';i.type='number';i.min='0';i.step='1';i.value='0';i.placeholder=(document.documentElement.lang==='en'?'Package ':'Paquete ')+(b.children.length+1);i.setAttribute('aria-label',i.placeholder);b.appendChild(i);};
  window.toggleFlavorNote=function(kind,f){const wrap=document.getElementById((kind==='edit'?'edit_note_wrap_':'note_wrap_')+f);if(!wrap)return;wrap.hidden=!wrap.hidden;if(!wrap.hidden){const input=wrap.querySelector('input');if(input)input.focus();}};
- window.__tamalesFlavorEditor={reset(prefix,o){const e=prefix==='edit';all.forEach(f=>{const q=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!q||!b)return;const qty=Number(o&&o[f])||0;if(n)n.value=o&&(o.flavorNotes||o.flavor_notes)?(o.flavorNotes||o.flavor_notes)[f]||'':'';const noteWrap=document.getElementById((e?'edit_note_wrap_':'note_wrap_')+f);if(noteWrap)noteWrap.hidden=!(n&&n.value.trim());const savedPackages=o&&(o.flavorPackages||o.flavor_packages),raw=savedPackages&&Array.isArray(savedPackages[f])&&savedPackages[f].length?savedPackages[f]:[qty],rawSum=raw.reduce((a,v)=>a+(Number(v)||0),0),p=rawSum===qty?raw:[qty];b.innerHTML='';p.forEach((v,i)=>{const x=document.createElement('input');x.className='packageQty';x.type='number';x.min='0';x.step='1';x.value=String(Number(v)||0);x.placeholder='Paquete '+(i+1);b.appendChild(x);});const total=b.parentElement.querySelector('.packageTotal');if(total)total.textContent='Total: '+qty+' tamales';});},collect(prefix,qtys){const e=prefix==='edit',notes={},packages={};for(const f of all){const qel=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!b||!qel)continue;const vals=[...b.querySelectorAll('input')].map(x=>Math.max(0,Math.floor(Number(x.value)||0))),sum=vals.reduce((a,v)=>a+v,0);qel.value=String(sum);qtys[f]=sum;notes[f]=n?n.value.trim():'';packages[f]=vals.filter((v,i)=>v>0||vals.length===1);}return {notes,packages};}};
+ window.__tamalesFlavorEditor={reset(prefix,o){const e=prefix==='edit';all.forEach(f=>{const q=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!q||!b)return;const qty=Number(o&&o[f])||0;if(n)n.value=o&&(o.flavorNotes||o.flavor_notes)?(o.flavorNotes||o.flavor_notes)[f]||'':'';const noteWrap=document.getElementById((e?'edit_note_wrap_':'note_wrap_')+f);if(noteWrap)noteWrap.hidden=!(n&&n.value.trim());const savedPackages=o&&(o.flavorPackages||o.flavor_packages),raw=savedPackages&&Array.isArray(savedPackages[f])&&savedPackages[f].length?savedPackages[f]:[qty],rawSum=raw.reduce((a,v)=>a+(Number(v)||0),0),p=rawSum===qty?raw:[qty];b.innerHTML='';p.forEach((v,i)=>{const x=document.createElement('input');x.className='packageQty';x.type='number';x.min='0';x.step='1';x.value=String(Number(v)||0);x.placeholder=(document.documentElement.lang==='en'?'Package ':'Paquete ')+(i+1);b.appendChild(x);});const total=b.parentElement.querySelector('.packageTotal');if(total)total.textContent=(document.documentElement.lang==='en'?'Total: ':'Total: ')+qty+' tamales';});},collect(prefix,qtys){const e=prefix==='edit',notes={},packages={};for(const f of all){const qel=document.getElementById((e?'edit_':'')+f),n=document.getElementById((e?'edit_note_':'note_')+f),b=document.getElementById((e?'edit_packages_':'packages_')+f);if(!b||!qel)continue;const vals=[...b.querySelectorAll('input')].map(x=>Math.max(0,Math.floor(Number(x.value)||0))),sum=vals.reduce((a,v)=>a+v,0);qel.value=String(sum);qtys[f]=sum;notes[f]=n?n.value.trim():'';packages[f]=vals.filter((v,i)=>v>0||vals.length===1);}return {notes,packages};}};
  window.__tamalesFlavorSummary=function(c,f,en){
  const qty=(c.orders||[]).reduce((a,o)=>a+Math.max(0,Math.floor(Number(o&&o[f])||0)),0),packages=[];
  (c.orders||[]).forEach(o=>orderFlavorPackages(o,f).forEach(v=>packages.push(v)));
