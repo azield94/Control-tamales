@@ -65,6 +65,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 .flavorInlineLink{display:inline!important;width:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#a43a0c!important;font-size:12px!important;font-weight:750!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .flavorInlineLink:focus-visible{outline:2px solid #c2410c!important;outline-offset:3px!important}
 .flavorExtra [hidden]{display:none!important}
+.production-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.cooking-table-wrap{overflow:auto}.cooking-table{min-width:620px}.cooking-table th,.cooking-table td{text-align:center;white-space:nowrap}.cooking-table th:first-child,.cooking-table td:first-child{text-align:left}.cooking-total-row,.cooking-pending-row{font-weight:850;background:#f4f7f1}.cooking-total-row td,.cooking-pending-row td{font-weight:850}.cooking-time-cell{min-width:125px}.cooking-time-cell input[type=time]{width:118px;margin:0 0 4px;padding:5px}.cooking-qty{width:58px!important;min-height:32px!important;margin:0!important;padding:4px!important;text-align:center}.cooking-add-row{color:#166534!important;background:#edf7ef!important;font-weight:800;text-align:left!important}.cooking-state{display:flex;align-items:center;gap:4px;font-size:11px;color:#555}.cooking-state input{width:16px;height:16px;margin:0;accent-color:#166534}@media(max-width:850px){.production-layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -81,7 +82,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 </section>
 <section id="clientes" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 id="clientesTitle">Clientes</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="modifyOrderBtn" onclick="openEditClientFromTable()">✎ Modificar pedido</button><button id="deleteClientBtn" class="primary" onclick="openDeleteClient()">− Eliminar cliente</button></div></div><div id="clients"></div></section>
 <section id="produccion" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Desglose por hora</h2></div><div id="prod"></div></section>
-<section id="desglose" class="section"><h2>Desglose por docena</h2><div id="desgloseContent"></div></section>
+<section id="desglose" class="section"><h2>Desglose por docena</h2><div class="production-layout"><div id="desgloseContent"></div><div id="cookingContent"></div></div></section>
 <section id="completados" class="section"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div><h2 id="completedTitle">Clientes despachados</h2><div id="completedHelp" class="muted">Clientes que ya pagaron y recibieron su pedido.</div></div><button type="button" class="season-reset-btn" aria-label="Nueva temporada" title="Nueva temporada" onclick="openSeasonReset()">🔁</button></div><div id="completedTable"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="cash-fab primary" aria-label="Total efectivo" title="Total efectivo" onclick="openCash()">💵</button></div></section>
 
 </main>
@@ -152,6 +153,7 @@ const fs=['pollo','puerco','rajas','res','queso_con_salsa','espinacas','pina','f
 const PRICE_PER_DOZEN=38;
 let orders=JSON.parse(localStorage.getItem('tamales_orders')||'[]');
 let schedules=JSON.parse(localStorage.getItem('tamales_schedules')||'null')||[];
+let cookingRows=[];try{const savedCookingRows=JSON.parse(localStorage.getItem('tamales_cooking_log')||'[]');if(Array.isArray(savedCookingRows))cookingRows=savedCookingRows;}catch(cookingStorageError){console.warn('No se pudo leer el registro de cocción local; se inicia vacío.',cookingStorageError);}
 function save(){localStorage.setItem('tamales_orders',JSON.stringify(orders));localStorage.setItem('tamales_schedules',JSON.stringify(schedules));cloudSave();}
 async function cloudSave(){if(!cloudReady||!currentUser)return;const payload={user_id:currentUser.id,orders,schedules,updated_at:new Date().toISOString()};const {error}=await supabaseClient.from('tamales_data').upsert(payload,{onConflict:'user_id'});if(error)console.error('Error al sincronizar:',error);}
 
@@ -406,7 +408,7 @@ function findDeleteClient(){
  if(!matches.length){el('deleteClientPreview').innerHTML='<p class="muted">'+(langIsEnglish()?'No customer was found with that name or phone number.':'No encontré un cliente con ese nombre o número de teléfono.')+'</p>';return;}
  if(matches.length>1){
    const en=langIsEnglish(); const found=en?'I found several customers:':'Encontré varios clientes:'; const choose=en?'Select one or more to delete.':'Selecciona uno o más para eliminar.'; const noPhone=en?'No phone':'Sin teléfono'; const cont=en?'Continue':'Continuar';
-   el('deleteClientPreview').innerHTML='<p><b>'+found+'</b> '+choose+'</p><div id="deleteMatchesList" style="display:grid;gap:8px">'+matches.map((c,i)=>'<label class="card" style="margin:0;padding:11px;display:flex;align-items:center;gap:10px;cursor:pointer"><input class="deleteSelect" type="checkbox" value="'+encodeURIComponent(c.key)+'" style="width:22px;height:22px;margin:0"><span><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:' — '+noPhone)+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></span></label>').join('')+'</div><div id="deleteSelectedInfo" style="margin-top:12px"></div><button class="primary" style="width:100%;margin-top:12px" onclick="confirmSelectedDeletes()">'+cont+'</button>';
+   el('deleteClientPreview').innerHTML='<p><b>'+found+'</b> '+choose+'</p><div id="deleteMatchesList" style="display:grid;gap:8px">'+matches.map((c,i)=>'<label class="card" style="margin:0;padding:11px;display:flex;align-items:center;gap:10px;cursor:pointer"><input class="deleteSelect" type="checkbox" value="'+encodeURIComponent(c.key)+'" style="width:22px;height:22px;margin:0"><span><b>'+(i+1)+'. '+customerNameHtml(c.name)+'</b>'+(c.phone?' — '+c.phone:' — '+noPhone)+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></span></label>').join('')+'</div><div id="deleteSelectedInfo" style="margin-top:12px"></div><button class="primary" style="width:100%;margin-top:12px" onclick="confirmSelectedDeletes()">'+cont+'</button>';
    document.querySelectorAll('#deleteMatchesList .deleteSelect').forEach(cb=>cb.addEventListener('change',renderDeleteSelectedInfo));
    return;
  }
@@ -419,7 +421,7 @@ function renderDeleteSelectedInfo(){
  const selected=clientGroups().filter(c=>keys.includes(c.key));
   const en=langIsEnglish();
  const L=en?{info:'Customer information',name:'Name:',phone:'Phone:',warn:'⚠ These orders will be deleted.'}:{info:'Datos del cliente',name:'Nombre:',phone:'Teléfono:',warn:'⚠ Se eliminarán estas órdenes.'};
- const rows=selected.map(c=>'<p style="margin:7px 0"><b>'+L.name+'</b> '+c.name+' &nbsp; <b>'+L.phone+'</b> '+(c.phone||'—')+'</p>').join('');
+ const rows=selected.map(c=>'<p style="margin:7px 0"><b>'+L.name+'</b> '+customerNameHtml(c.name)+' &nbsp; <b>'+L.phone+'</b> '+(c.phone||'—')+'</p>').join('');
  box.innerHTML='<div class="card" style="margin:10px 0 0"><h3 style="margin-top:0">'+L.info+'</h3>'+rows+'<p style="color:#b91c1c;margin-bottom:0"><b>'+L.warn+'</b></p></div>';
 }
 function showDeleteMessage(msg){el('deleteClientPreview').innerHTML='<p class="muted">'+msg+'</p>';}
@@ -433,7 +435,7 @@ function showDeletePreview(inputKey){
  const ct=fs.reduce((a,f)=>a+(Number(sums[f])||0),0);
  const en=langIsEnglish();
  const L=en?{info:'Customer information',num:'Order ID:',name:'Customer:',phone:'Phone:',orders:'Registered orders:',chicken:'Chicken',pork:'Pork',rajas:'Rajas',spinach:'Spinach',pineapple:'Pineapple',strawberry:'Strawberry',total:'Total tamales:',warn:'⚠ Deleting this customer will also delete all of their orders.',cancel:'Cancel',del:'Delete permanently'}:{info:'Datos del cliente',num:'N.º de cliente:',name:'Cliente:',phone:'Teléfono:',orders:'Pedidos registrados:',chicken:'Pollo',pork:'Puerco',rajas:'Rajas',spinach:'Espinacas',pineapple:'Piña',strawberry:'Fresa',total:'Total de tamales:',warn:'⚠ Se eliminará esta orden.',cancel:'Cancelar',del:'Eliminar definitivamente'};
- el('deleteClientPreview').innerHTML='<div class="card"><h3 style="margin-top:0">'+L.info+'</h3><p><b>'+L.num+'</b> '+num+'</p><p><b>'+L.name+'</b> '+c.name+'</p><p><b>'+L.phone+'</b> '+(c.phone||'—')+'</p><p><b>'+L.orders+'</b> '+c.orders.length+'</p><p><b>'+L.chicken+':</b> '+fs.map(f=>'<b>'+((en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:names[f]))+':</b> '+sums[f]).join(' &nbsp; ')+'</p><p><b>'+L.total+'</b> '+ct+'</p><p style="color:#b91c1c"><b>'+L.warn+'</b></p><div style="display:flex;gap:8px;justify-content:flex-end"><button onclick="closeDeleteClient()">'+L.cancel+'</button><button class="primary" onclick="confirmDeleteClient(\''+encodeURIComponent(key)+'\')">'+L.del+'</button></div></div>';
+ el('deleteClientPreview').innerHTML='<div class="card"><h3 style="margin-top:0">'+L.info+'</h3><p><b>'+L.num+'</b> '+num+'</p><p><b>'+L.name+'</b> '+customerNameHtml(c.name)+'</p><p><b>'+L.phone+'</b> '+(c.phone||'—')+'</p><p><b>'+L.orders+'</b> '+c.orders.length+'</p><p><b>'+L.chicken+':</b> '+fs.map(f=>'<b>'+((en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:names[f]))+':</b> '+sums[f]).join(' &nbsp; ')+'</p><p><b>'+L.total+'</b> '+ct+'</p><p style="color:#b91c1c"><b>'+L.warn+'</b></p><div style="display:flex;gap:8px;justify-content:flex-end"><button onclick="closeDeleteClient()">'+L.cancel+'</button><button class="primary" onclick="confirmDeleteClient(\''+encodeURIComponent(key)+'\')">'+L.del+'</button></div></div>';
 }
 function confirmSelectedDeletes(){
  const keys=[...document.querySelectorAll('#deleteClientPreview .deleteSelect:checked')].map(x=>decodeURIComponent(x.value));
@@ -459,7 +461,7 @@ function confirmDeleteClient(encodedKey){
  const phone= en ? 'Phone:' : 'Teléfono:';
  const warning= en ? 'Deleting this customer will also delete all of their orders.' : 'Al eliminar este cliente también se eliminarán todos sus pedidos.';
  const encoded=encodeURIComponent(key);
- el('deleteClientPreview').innerHTML = '<div class="card"><h3 style="margin-top:0">'+title+'</h3><p><b>'+customer+'</b> '+c.name+'</p><p><b>'+phone+'</b> '+(c.phone||'—')+'</p><p style="color:#b91c1c"><b>⚠ '+warning+'</b></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="deleteBackBtn">'+back+'</button><button type="button" class="primary" id="deleteFinalBtn">'+del+'</button></div></div>';
+ el('deleteClientPreview').innerHTML = '<div class="card"><h3 style="margin-top:0">'+title+'</h3><p><b>'+customer+'</b> '+customerNameHtml(c.name)+'</p><p><b>'+phone+'</b> '+(c.phone||'—')+'</p><p style="color:#b91c1c"><b>⚠ '+warning+'</b></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="deleteBackBtn">'+back+'</button><button type="button" class="primary" id="deleteFinalBtn">'+del+'</button></div></div>';
  el('deleteBackBtn').onclick=function(){showDeletePreview(encoded);};
  el('deleteFinalBtn').onclick=function(){deleteOneClientNow(encoded);};
 }
@@ -483,7 +485,7 @@ function renderCompleted(){
    const hs=[...new Set(c.orders.map(o=>parseSchedule(o).label))].join('<br>');
    const q=c.orders.reduce((a,o)=>a+total(o),0);
    const paidAmount=Number((c.orders.reduce((a,o)=>a+total(o),0)/12*PRICE_PER_DOZEN).toFixed(2));
-   h+='<tr class="clientRow" data-client-key="'+encodeURIComponent(c.key)+'"><td>'+num+'</td><td><b>'+c.name+'</b></td><td>'+c.phone+'</td><td>'+hs+'</td><td><b>'+q+'</b></td><td style="text-align:center">✓</td><td style="text-align:center">✓</td><td>$'+money(paidAmount)+'</td></tr>';
+   h+='<tr class="clientRow" data-client-key="'+encodeURIComponent(c.key)+'"><td>'+num+'</td><td><b>'+customerNameHtml(c.name)+'</b></td><td>'+c.phone+'</td><td>'+hs+'</td><td><b>'+q+'</b></td><td style="text-align:center">✓</td><td style="text-align:center">✓</td><td>$'+money(paidAmount)+'</td></tr>';
  });
  h+='</table></div>';
  host.innerHTML=h;
@@ -538,7 +540,7 @@ function showServedCustomer(key){
  fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0)||o;rows+='<tr><th>'+flavorNames[f]+'</th><td>'+window.__tamalesFlavorSummary(c,f,en)+'</td></tr>';}});
  el('servedCustomerTitle').textContent=en?'Served customer information':'Información del cliente despachado';
  el('servedCustomerCloseBtn').textContent=en?'Close':'Aceptar';
- el('servedCustomerInfo').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px"><div><b>'+labels.num+':</b> '+String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—')+'</div><div><b>'+labels.name+':</b> '+c.name+'</div><div><b>'+labels.phone+':</b> '+(c.phone||'—')+'</div><div><b>'+labels.date+':</b> '+date+'</div><div><b>'+labels.schedule+':</b> '+schedule+'</div></div><div><b>'+labels.qty+'</b></div><table style="margin-top:6px">'+rows+'<tr><th>'+labels.total+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+labels.paid+'</th><td><b>$'+money(paid)+'</b></td></tr><tr><th>'+labels.status+'</th><td>✓ '+labels.yes+'</td></tr><tr><th>'+labels.delivered+'</th><td>✓ '+labels.yes+'</td></tr></table></div>';
+ el('servedCustomerInfo').innerHTML='<div class="card" style="margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px"><div><b>'+labels.num+':</b> '+String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—')+'</div><div><b>'+labels.name+':</b> '+customerNameHtml(c.name)+'</div><div><b>'+labels.phone+':</b> '+(c.phone||'—')+'</div><div><b>'+labels.date+':</b> '+date+'</div><div><b>'+labels.schedule+':</b> '+schedule+'</div></div><div><b>'+labels.qty+'</b></div><table style="margin-top:6px">'+rows+'<tr><th>'+labels.total+'</th><td><b>'+ct+'</b></td></tr><tr><th>'+labels.paid+'</th><td><b>$'+money(paid)+'</b></td></tr><tr><th>'+labels.status+'</th><td>✓ '+labels.yes+'</td></tr><tr><th>'+labels.delivered+'</th><td>✓ '+labels.yes+'</td></tr></table></div>';
  el('servedCustomerModal').classList.add('show');
 }
 function renderClients(){
@@ -562,7 +564,7 @@ function renderClients(){
    html+='<div class="card" style="overflow:auto;margin-top:8px"><table><tr><th>'+(en?'Order ID':'ID orden')+'</th><th>'+(en?'Customer':'Cliente')+'</th><th>'+(en?'Phone':'Teléfono')+'</th><th>'+(en?'Schedule':'Horario')+'</th>'+fs.map(f=>'<th>'+((en?({pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'})[f]:names[f]))+'</th>').join('')+'<th>Total tamales</th></tr>';
    g.clients.forEach(c=>{
      const sums=clientSums(c),ct=fs.reduce((a,f)=>a+sums[f],0),num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—'),hs=[...new Set(c.orders.map(o=>parseSchedule(o).label))].join('<br>'),allDelivered=c.orders.length>0&&c.orders.every(o=>o.delivered),allPaid=c.orders.length>0&&c.orders.every(o=>o.paid===true);
-     html+='<tr id="client-'+encodeURIComponent(c.key)+'" class="clientRow" data-client-key="'+encodeURIComponent(c.key)+'"><td>'+num+'</td><td><b>'+c.name+'</b></td><td>'+c.phone+'</td><td>'+hs+'</td>'+fs.map(f=>'<td>'+sums[f]+'</td>').join('')+'<td><b>'+ct+'</b></td></tr>';
+     html+='<tr id="client-'+encodeURIComponent(c.key)+'" class="clientRow" data-client-key="'+encodeURIComponent(c.key)+'"><td>'+num+'</td><td><b>'+customerNameHtml(c.name)+'</b></td><td>'+c.phone+'</td><td>'+hs+'</td>'+fs.map(f=>'<td>'+sums[f]+'</td>').join('')+'<td><b>'+ct+'</b></td></tr>';
    });
    html+='</table></div></details>';
  });
@@ -611,7 +613,7 @@ function openStatusList(delivered){
  const cc=clientGroups().filter(c=>c.orders.length>0 && c.orders.every(o=>!!o.delivered)===delivered);
  el('statusListTitle').textContent=delivered?'Entregados':'Pendientes';
  if(!cc.length){el('statusList').innerHTML='<p class="muted">No hay clientes en esta lista.</p>';}else{
-   el('statusList').innerHTML='<div class="card" style="margin:0"><table><tr><th>N.º</th><th>Cliente</th></tr>'+cc.map(c=>{const num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—');return '<tr><td>'+num+'</td><td><b>'+c.name+'</b></td></tr>';}).join('')+'</table></div>';
+   el('statusList').innerHTML='<div class="card" style="margin:0"><table><tr><th>N.º</th><th>Cliente</th></tr>'+cc.map(c=>{const num=String(c.orders[0]?.publicRequestId??c.orders[0]?.id??'—');return '<tr><td>'+num+'</td><td><b>'+customerNameHtml(c.name)+'</b></td></tr>';}).join('')+'</table></div>';
  }
  el('statusListModal').classList.add('show');
 }
@@ -741,7 +743,7 @@ function closeSearchNotFound(){el('searchNotFoundModal').classList.remove('show'
 function closeClientResult(){el('clientResultModal').classList.remove('show');}
 function openDeleteFromSearch(encodedKey){
  const key=decodeURIComponent(encodedKey),c=findClientByKey(key);if(!c)return;
- if(!confirm('¿Eliminar definitivamente a '+c.name+' y todos sus pedidos?'))return;
+ if(!confirm('¿Eliminar definitivamente a '+customerNameHtml(c.name)+' y todos sus pedidos?'))return;
  orders=orders.filter(o=>orderClientKey(o)!==key);save();closeClientResult();render();alert('Cliente eliminado ✓');
 }
 function showClientResultByKey(key){
@@ -820,7 +822,7 @@ function searchFromHome(){
  }
  if(matches.length===1){showClientResultByKey(matches[0].key);return;}
  el('clientResultTitle').textContent=langIsEnglish()?'Select a customer':'Selecciona un cliente';
- el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left;background:#B42323;color:#FFFFFF;border:1px solid #981B1B;border-radius:10px;padding:12px" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div style="color:#E5E7EB;font-weight:600;margin-top:3px">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div>';
+ el('clientResult').innerHTML='<p class="muted">'+(langIsEnglish()?'Several customers were found. Select one to view the information:':'Encontré varios clientes. Selecciona uno para ver su información:')+'</p><div style="display:grid;gap:8px">'+matches.map((c,i)=>'<button style="width:100%;text-align:left;background:#B42323;color:#FFFFFF;border:1px solid #981B1B;border-radius:10px;padding:12px" onclick="showClientResultByKey(\''+encodeURIComponent(c.key)+'\')"><b>'+(i+1)+'. '+customerNameHtml(c.name)+'</b>'+(c.phone?' — '+c.phone:'')+'<div style="color:#E5E7EB;font-weight:600;margin-top:3px">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div>';
  el('clientResultModal').classList.add('show');
 }
 function langIsEnglish(){return document.documentElement.lang==='en';}
@@ -880,6 +882,31 @@ function addPresentationCount(target,f,qty){
  if(rem===6)target.halves[f]+=1;
  else if(rem>0)target.loose[f]+=rem;
 }
+
+function saveCookingRows(){localStorage.setItem('tamales_cooking_log',JSON.stringify(cookingRows));}
+function renderCooking(){
+ const host=el('cookingContent');if(!host)return;
+ const en=langIsEnglish(),flavorNames=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
+ const totals={};fs.forEach(f=>totals[f]=0);orders.forEach(o=>fs.forEach(f=>totals[f]+=Math.max(0,Number(o[f])||0)));
+ const cooked={};fs.forEach(f=>cooked[f]=0);
+ cookingRows.forEach(row=>{if(row&&row.active)fs.forEach(f=>cooked[f]+=Math.max(0,Number(row.qty&&row.qty[f])||0));});
+ const pending={};fs.forEach(f=>pending[f]=totals[f]-cooked[f]);
+ let html='<div class="card"><h3 style="margin-top:0">'+(en?'Cooking log':'Registro de cocción')+'</h3><div class="cooking-table-wrap"><table class="cooking-table"><thead><tr><th>'+(en?'Time':'Hora')+'</th>'+fs.map(f=>'<th>'+flavorNames[f]+'</th>').join('')+'</tr></thead><tbody>';
+ html+='<tr class="cooking-total-row"><td>'+(en?'TOTAL':'TOTAL')+'</td>'+fs.map(f=>'<td>'+totals[f]+'</td>').join('')+'</tr>';
+ cookingRows.forEach((row,i)=>{
+  if(!row||typeof row!=='object')return;
+  html+='<tr><td class="cooking-time-cell"><input aria-label="'+(en?'Cooking time':'Hora de cocción')+'" type="time" value="'+escapeHtml(row.time||'')+'" onchange="updateCookingRow('+i+',\'time\',this.value)"><label class="cooking-state"><input type="checkbox" '+(row.active?'checked':'')+' onchange="updateCookingRow('+i+',\'active\',this.checked)">'+(en?'In cooking':'En cocción')+'</label><button type="button" class="flavorInlineLink" onclick="removeCookingRow('+i+')">'+(en?'Remove':'Quitar')+'</button></td>';
+  html+=fs.map(f=>'<td><input class="cooking-qty" aria-label="'+flavorNames[f]+'" type="number" min="0" step="1" value="'+Math.max(0,Number(row.qty&&row.qty[f])||0)+'" onchange="updateCookingQty('+i+',\''+f+'\',this.value)"></td>').join('')+'</tr>';
+ });
+ html+='<tr><td colspan="'+(fs.length+1)+'"><button type="button" class="cooking-add-row" onclick="addCookingRow()">＋ '+(en?'Add time':'Agregar hora')+'</button></td></tr>';
+ html+='<tr class="cooking-pending-row"><td>'+(en?'PENDING':'PENDIENTE')+'</td>'+fs.map(f=>'<td>'+pending[f]+'</td>').join('')+'</tr></tbody></table></div><p class="muted" style="margin-bottom:0">'+(en?'Only rows checked as “In cooking” are subtracted from pending.':'Solo se descuentan las filas marcadas como «En cocción».')+'</p></div>';
+ host.innerHTML=html;
+}
+function addCookingRow(){const qty={};fs.forEach(f=>qty[f]=0);cookingRows.push({time:'',active:false,qty});saveCookingRows();renderCooking();}
+function updateCookingRow(index,key,value){if(!cookingRows[index])return;cookingRows[index][key]=key==='active'?!!value:String(value||'');saveCookingRows();renderCooking();}
+function updateCookingQty(index,flavor,value){if(!cookingRows[index])return;cookingRows[index].qty=cookingRows[index].qty||{};cookingRows[index].qty[flavor]=Math.max(0,Math.floor(Number(value)||0));saveCookingRows();renderCooking();}
+function removeCookingRow(index){if(!cookingRows[index])return;if(!confirm(langIsEnglish()?'Remove this cooking row?':'¿Quitar esta fila de cocción?'))return;cookingRows.splice(index,1);saveCookingRows();renderCooking();}
+
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
  const groups={},grand={dozens:{},halves:{},loose:{}};
@@ -895,13 +922,16 @@ function renderDesglose(){
    let html='<div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+labels[f]+'</th>').join('')+'</tr>';
    const addRow=(label,key)=>{html+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+counts[key][f]+'</td>').join('')+'</tr>';};
    addRow(en?'Dozen':'Docena','dozens');addRow(en?'1/2 dozen':'1/2 docena','halves');addRow(en?'Loose':'Sueltos','loose');
+   html+='<tr style="font-weight:800;background:#f3f4f6"><td>'+(en?'Total tamales':'Total de tamales')+'</td>'+fs.map(f=>'<td>'+(counts.dozens[f]*12+counts.halves[f]*6+counts.loose[f])+'</td>').join('')+'</tr>';
    return html+'</table></div>';
  };
  let d='';sorted.forEach(gr=>{d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3>'+renderTable(gr.counts)+'</div>';});
  if(orders.length)d+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY PRESENTATION':'TOTAL POR PRESENTACIÓN')+'</h3>'+renderTable(grand)+'</div>';
  if(!orders.length)d='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
  el('desgloseContent').innerHTML=d;
+ renderCooking();
 }
+function customerNameHtml(value){return '<span data-user-content="customer-name">'+escapeHtml(value)+'</span>';}
 function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
 function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
 let publicPendingOrders=[];let publicPendingIndex=0;
@@ -923,7 +953,7 @@ function renderPublicPendingOrder(){
  if(!o){box.innerHTML='<div class="card" style="margin:0;text-align:center"><div style="font-size:42px">✅</div><h3>'+(langIsEnglish()?'No more orders to confirm':'No hay más pedidos por confirmar')+'</h3><button type="button" class="primary" onclick="closePublicOrders()">'+(langIsEnglish()?'Close':'Cerrar')+'</button></div>';return;}
  const en=langIsEnglish(),names=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'},qty=fs.reduce((a,f)=>a+(Number(o[f])||0),0);
  let flavors=fs.filter(f=>(Number(o[f])||0)>0).map(f=>'<div style="display:flex;justify-content:space-between;padding:5px 0"><span>'+names[f]+'</span><b>'+o[f]+'</b></div>').join('');
- box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(en?'Order #':'Pedido #')+o.id+'</b><span class="muted">'+(publicPendingIndex+1)+' / '+publicPendingOrders.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Name':'Nombre')+':</b> '+escapeHtml(o.name)+'</div><div style="margin-top:7px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(o.phone||'—')+'</div><div style="margin-top:7px"><b>'+(en?'Date':'Fecha')+':</b> '+o.order_date+'</div><div style="margin-top:7px"><b>'+(en?'Schedule':'Horario')+':</b> '+fmt(o.start_time)+' – '+fmt(o.end_time)+'</div><div style="margin-top:12px"><b>'+(en?'Flavors and quantities':'Sabores y cantidades')+':</b><div style="margin-top:6px">'+flavors+'</div></div>'+(o.customer_message?'<div class="notice" style="margin-top:10px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(o.customer_message)+'</div></div>':'')+'<div class="total" style="margin-top:10px"><div><span>'+(en?'Total tamales':'Total de tamales')+':</span> '+qty+'</div><div style="margin-top:5px"><span>'+(en?'Total to pay':'Total a pagar')+':</span> $'+moneyForPublic(qty)+'</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'rejected\')">❌ '+(en?'Reject':'Rechazar')+'</button><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'confirmed\')">✅ '+(en?'Accept':'Aceptar')+'</button></div>';
+ box.innerHTML='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+(en?'Order #':'Pedido #')+o.id+'</b><span class="muted">'+(publicPendingIndex+1)+' / '+publicPendingOrders.length+'</span></div><div style="margin-top:12px"><b>'+(en?'Name':'Nombre')+':</b> '+customerNameHtml(o.name)+'</div><div style="margin-top:7px"><b>'+(en?'Phone':'Teléfono')+':</b> '+escapeHtml(o.phone||'—')+'</div><div style="margin-top:7px"><b>'+(en?'Date':'Fecha')+':</b> '+o.order_date+'</div><div style="margin-top:7px"><b>'+(en?'Schedule':'Horario')+':</b> '+fmt(o.start_time)+' – '+fmt(o.end_time)+'</div><div style="margin-top:12px"><b>'+(en?'Flavors and quantities':'Sabores y cantidades')+':</b><div style="margin-top:6px">'+flavors+'</div></div>'+(o.customer_message?'<div class="notice" style="margin-top:10px"><b>'+(en?'Customer message':'Mensaje del cliente')+':</b><div style="margin-top:5px">'+escapeHtml(o.customer_message)+'</div></div>':'')+'<div class="total" style="margin-top:10px"><div><span>'+(en?'Total tamales':'Total de tamales')+':</span> '+qty+'</div><div style="margin-top:5px"><span>'+(en?'Total to pay':'Total a pagar')+':</span> $'+moneyForPublic(qty)+'</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'rejected\')">❌ '+(en?'Reject':'Rechazar')+'</button><button type="button" class="primary" style="margin-top:0" onclick="processPublicOrder(\'confirmed\')">✅ '+(en?'Accept':'Aceptar')+'</button></div>';
 }
 function openPublicOrders(){publicPendingIndex=0;renderPublicPendingOrder();el('publicOrdersModal').classList.add('show');}
 async function processPublicOrder(status){
@@ -1008,7 +1038,7 @@ function findChargeCustomer(){
  const matches=clientGroups().filter(c=>{const served=c.orders.length>0&&c.orders.every(o=>o.paid===true)&&c.orders.every(o=>o.delivered===true);if(served)return false;const name=String(c.name||'').trim().toLowerCase().replace(/\s+/g,' ');const phone=String(c.phone||'').replace(/\D/g,'');return name.includes(needle)||(phoneNeedle&&phone.includes(phoneNeedle));});
  if(!matches.length){el('chargePreview').innerHTML='<div class="card" style="margin:0"><p style="margin:0">'+(langIsEnglish()?'Customer not found.':'El cliente que buscas no está registrado.')+'</p></div>';return;}
  if(matches.length===1){showChargeCustomer(matches[0].key);return;}
- const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+c.name+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
+ const en=langIsEnglish();el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(en?'Select a customer:':'Selecciona un cliente:')+'</b><div style="display:grid;gap:8px;margin-top:10px">'+matches.map(c=>'<button type="button" style="width:100%;text-align:left" onclick="showChargeCustomer(\''+encodeURIComponent(c.key)+'\')"><b>'+customerNameHtml(c.name)+'</b>'+(c.phone?' — '+c.phone:'')+'<div class="muted">'+parseSchedule(c.orders[0]).label+'</div></button>').join('')+'</div></div>';
 }
 function showChargeCustomer(encodedKey){
  const key=decodeURIComponent(encodedKey),c=clientGroups().find(x=>x.key===key);if(!c)return;
@@ -1020,11 +1050,11 @@ function showChargeCustomer(encodedKey){
    return;
  }
  chargeClientKey=key;const qty=c.orders.reduce((a,o)=>a+total(o),0);chargeTotal=0;let flavorDetail='';const sums=clientSums(c);fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0);flavorDetail+=window.__tamalesFlavorDetail(source,f,langIsEnglish());}});
- el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(langIsEnglish()?'Customer information':'Datos del cliente')+'</b><p style="margin:10px 0 4px"><b>'+(langIsEnglish()?'Name':'Nombre')+':</b> '+c.name+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Phone':'Teléfono')+':</b> '+(c.phone|| (langIsEnglish()?'No phone':'Sin teléfono'))+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+ '</p>'+flavorDetail+'</div><button type="button" class="primary" style="width:100%;margin-top:10px" onclick="openPaymentForCustomer()">'+(langIsEnglish()?'Continue':'Continuar')+'</button>';
+ el('chargePreview').innerHTML='<div class="card" style="margin:0"><b>'+(langIsEnglish()?'Customer information':'Datos del cliente')+'</b><p style="margin:10px 0 4px"><b>'+(langIsEnglish()?'Name':'Nombre')+':</b> '+customerNameHtml(c.name)+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Phone':'Teléfono')+':</b> '+(c.phone|| (langIsEnglish()?'No phone':'Sin teléfono'))+'</p><p style="margin:4px 0"><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+ '</p>'+flavorDetail+'</div><button type="button" class="primary" style="width:100%;margin-top:10px" onclick="openPaymentForCustomer()">'+(langIsEnglish()?'Continue':'Continuar')+'</button>';
 }
 function openPaymentForCustomer(){
  if(!chargeClientKey)return;const c=clientGroups().find(x=>x.key===chargeClientKey);if(!c)return;
- const qty=c.orders.reduce((a,o)=>a+total(o),0);let flavorDetail='';const sums=clientSums(c);fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0);flavorDetail+=window.__tamalesFlavorDetail(source,f,langIsEnglish());}});el('paymentCustomerInfo').innerHTML='<b>'+(langIsEnglish()?'Customer':'Cliente')+':</b> '+c.name+'<br><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+'<div style="margin-top:8px">'+flavorDetail+'</div>';
+ const qty=c.orders.reduce((a,o)=>a+total(o),0);let flavorDetail='';const sums=clientSums(c);fs.forEach(f=>{if(sums[f]>0){const source=c.orders.find(x=>(Number(x[f])||0)>0);flavorDetail+=window.__tamalesFlavorDetail(source,f,langIsEnglish());}});el('paymentCustomerInfo').innerHTML='<b>'+(langIsEnglish()?'Customer':'Cliente')+':</b> '+customerNameHtml(c.name)+'<br><b>'+(langIsEnglish()?'Tamale quantity':'Cantidad de tamales')+':</b> '+qty+'<div style="margin-top:8px">'+flavorDetail+'</div>';
  el('pricePerDozen').value=String(PRICE_PER_DOZEN);el('pricePerDozen').readOnly=true;el('amountReceived').value='';el('changeResult').textContent='';el('chargeModal').classList.remove('show');el('paymentModal').classList.add('show');applyChargePrice();
 }
 function applyChargePrice(){
@@ -1303,7 +1333,8 @@ initCloud();
   const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
 
   function translateDirectTextNodes(el){
-    if(!el || el.closest('#languagePicker'))return;
+    // Never translate customer/order data rendered inside table bodies.
+    if(!el || el.closest('#languagePicker') || el.closest('tbody') || el.closest('[data-user-content]'))return;
     for(const node of Array.from(el.childNodes)){
       if(node.nodeType!==Node.TEXT_NODE)continue;
       const raw=node.nodeValue||'', trimmed=raw.trim();
@@ -1321,7 +1352,7 @@ initCloud();
     if(root.nodeType===Node.ELEMENT_NODE)elements.push(root);
     elements.push(...root.querySelectorAll('*'));
     elements.forEach(el=>{
-      if(el.closest('#languagePicker'))return;
+      if(el.closest('#languagePicker') || el.closest('[data-user-content]'))return;
       if(el.matches('td')){translateDirectTextNodes(el);return;} // translate exact static labels only; customer data remains untouched
       if(el.matches('input,textarea,select')){
         const p=el.getAttribute('placeholder');
@@ -1351,7 +1382,7 @@ initCloud();
       if(i<navES.length)btn.textContent=lang==='en'?navEN[i]:navES[i];
     });
     document.querySelectorAll('[data-lang-es]').forEach(el=>{
-      if(el.closest('#languagePicker')||el.closest('tbody'))return;
+      if(el.closest('#languagePicker')||el.closest('tbody')||el.closest('[data-user-content]'))return;
       el.textContent=lang==='en'?el.dataset.langEn:el.dataset.langEs;
     });
     document.querySelectorAll('[data-lang-placeholder-es]').forEach(el=>{
