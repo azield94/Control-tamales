@@ -72,7 +72,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 <header><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">🫔 Control de Tamales</h2><div style="display:flex;gap:8px;align-items:center"><span id="cloudUser" style="font-size:12px"></span><button id="logoutBtn" style="display:none;background:#fff;color:#c2410c" onclick="logoutCloud()">Salir</button><div id="languagePicker" class="language-picker"><button type="button" class="language-main" id="languageMain" aria-label="Cambiar idioma" aria-expanded="false">🇪🇸 ES</button></div></div></div></header><main>
 <div class="muted" style="margin-bottom:8px">☁️ Tus cambios se guardan en la nube automáticamente.</div><nav id="nav">
 <button class="active" onclick="show('inicio',this)">Inicio</button><button onclick="show('clientes',this)">Clientes</button>
-<button onclick="show('produccion',this)">Desglose por hora</button><button onclick="show('desglose',this)">Desglose por docena</button><button onclick="show('completados',this)">Clientes despachados</button>
+<button onclick="show('produccion',this)">Desglose por hora</button><button onclick="show('desglose',this)">Desglose por docena</button><button onclick="show('coccion',this)">Registro de cocción</button><button onclick="show('completados',this)">Clientes despachados</button>
 </nav><div style="display:flex;justify-content:flex-end;margin:-6px 0 12px"><button type="button" id="trashBtn" class="trash-fab" title="Papelera" aria-label="Papelera" onclick="openTrash()">🗑️ <span id="trashBtnLabel">Papelera</span></button></div>
 
 <section id="inicio" class="section active">
@@ -82,7 +82,8 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 </section>
 <section id="clientes" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 id="clientesTitle">Clientes</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="modifyOrderBtn" onclick="openEditClientFromTable()">✎ Modificar pedido</button><button id="deleteClientBtn" class="primary" onclick="openDeleteClient()">− Eliminar cliente</button></div></div><div id="clients"></div></section>
 <section id="produccion" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Desglose por hora</h2></div><div id="prod"></div></section>
-<section id="desglose" class="section"><h2>Desglose por docena</h2><div class="production-layout"><div id="desgloseContent"></div><div id="cookingContent"></div></div></section>
+<section id="desglose" class="section"><h2>Desglose por docena</h2><div id="desgloseContent"></div></section>
+<section id="coccion" class="section"><div id="cookingContent"></div></section>
 <section id="completados" class="section"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div><h2 id="completedTitle">Clientes despachados</h2><div id="completedHelp" class="muted">Clientes que ya pagaron y recibieron su pedido.</div></div><button type="button" class="season-reset-btn" aria-label="Nueva temporada" title="Nueva temporada" onclick="openSeasonReset()">🔁</button></div><div id="completedTable"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="cash-fab primary" aria-label="Total efectivo" title="Total efectivo" onclick="openCash()">💵</button></div></section>
 
 </main>
