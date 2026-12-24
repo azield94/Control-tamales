@@ -1303,7 +1303,8 @@ initCloud();
   const reversePairs=Object.fromEntries(Object.entries(pairs).map(([es,en])=>[en,es]));
 
   function translateDirectTextNodes(el){
-    if(!el || el.closest('#languagePicker'))return;
+    // Never translate customer/order data rendered inside table bodies.
+    if(!el || el.closest('#languagePicker') || el.closest('tbody'))return;
     for(const node of Array.from(el.childNodes)){
       if(node.nodeType!==Node.TEXT_NODE)continue;
       const raw=node.nodeValue||'', trimmed=raw.trim();
