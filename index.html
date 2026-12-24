@@ -922,6 +922,7 @@ function renderDesglose(){
    let html='<div style="overflow:auto"><table><tr><th>'+(en?'Presentation':'Presentación')+'</th>'+fs.map(f=>'<th>'+labels[f]+'</th>').join('')+'</tr>';
    const addRow=(label,key)=>{html+='<tr><td><b>'+label+'</b></td>'+fs.map(f=>'<td>'+counts[key][f]+'</td>').join('')+'</tr>';};
    addRow(en?'Dozen':'Docena','dozens');addRow(en?'1/2 dozen':'1/2 docena','halves');addRow(en?'Loose':'Sueltos','loose');
+   html+='<tr style="font-weight:800;background:#f3f4f6"><td>'+(en?'Total tamales':'Total de tamales')+'</td>'+fs.map(f=>'<td>'+(counts.dozens[f]*12+counts.halves[f]*6+counts.loose[f])+'</td>').join('')+'</tr>';
    return html+'</table></div>';
  };
  let d='';sorted.forEach(gr=>{d+='<div class="card"><h3 style="margin-top:0">'+gr.label+'</h3>'+renderTable(gr.counts)+'</div>';});
