@@ -83,7 +83,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 <section id="clientes" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 id="clientesTitle">Clientes</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="modifyOrderBtn" onclick="openEditClientFromTable()">✎ Modificar pedido</button><button id="deleteClientBtn" class="primary" onclick="openDeleteClient()">− Eliminar cliente</button></div></div><div id="clients"></div></section>
 <section id="produccion" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Desglose por hora</h2></div><div id="prod"></div></section>
 <section id="desglose" class="section"><h2>Desglose por docena</h2><div id="desgloseContent"></div></section>
-<section id="coccion" class="section"><div id="cookingContent"></div></section>
+<section id="coccion" class="section"><h2 id="cookingTitle">Registro de cocción</h2><div id="cookingContent"></div></section>
 <section id="completados" class="section"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div><h2 id="completedTitle">Clientes despachados</h2><div id="completedHelp" class="muted">Clientes que ya pagaron y recibieron su pedido.</div></div><button type="button" class="season-reset-btn" aria-label="Nueva temporada" title="Nueva temporada" onclick="openSeasonReset()">🔁</button></div><div id="completedTable"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="cash-fab primary" aria-label="Total efectivo" title="Total efectivo" onclick="openCash()">💵</button></div></section>
 
 </main>
@@ -892,7 +892,8 @@ function renderCooking(){
  const cooked={};fs.forEach(f=>cooked[f]=0);
  cookingRows.forEach(row=>{if(row&&row.active)fs.forEach(f=>cooked[f]+=Math.max(0,Number(row.qty&&row.qty[f])||0));});
  const pending={};fs.forEach(f=>pending[f]=totals[f]-cooked[f]);
- let html='<div class="card"><h3 style="margin-top:0">'+(en?'Cooking log':'Registro de cocción')+'</h3><div class="cooking-table-wrap"><table class="cooking-table"><thead><tr><th>'+(en?'Time':'Hora')+'</th>'+fs.map(f=>'<th>'+flavorNames[f]+'</th>').join('')+'</tr></thead><tbody>';
+ el('cookingTitle').textContent=en?'Cooking log':'Registro de cocción';
+ let html='<div class="card"><div class="cooking-table-wrap"><table class="cooking-table"><thead><tr><th>'+(en?'Time':'Hora')+'</th>'+fs.map(f=>'<th>'+flavorNames[f]+'</th>').join('')+'</tr></thead><tbody>';
  html+='<tr class="cooking-total-row"><td>'+(en?'TOTAL':'TOTAL')+'</td>'+fs.map(f=>'<td>'+totals[f]+'</td>').join('')+'</tr>';
  cookingRows.forEach((row,i)=>{
   if(!row||typeof row!=='object')return;
