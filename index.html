@@ -65,6 +65,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 .flavorInlineLink{display:inline!important;width:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#a43a0c!important;font-size:12px!important;font-weight:750!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .flavorInlineLink:focus-visible{outline:2px solid #c2410c!important;outline-offset:3px!important}
 .flavorExtra [hidden]{display:none!important}
+.production-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.cooking-table-wrap{overflow:auto}.cooking-table{min-width:620px}.cooking-table th,.cooking-table td{text-align:center;white-space:nowrap}.cooking-table th:first-child,.cooking-table td:first-child{text-align:left}.cooking-total-row,.cooking-pending-row{font-weight:850;background:#f4f7f1}.cooking-total-row td,.cooking-pending-row td{font-weight:850}.cooking-time-cell{min-width:125px}.cooking-time-cell input[type=time]{width:118px;margin:0 0 4px;padding:5px}.cooking-qty{width:58px!important;min-height:32px!important;margin:0!important;padding:4px!important;text-align:center}.cooking-add-row{color:#166534!important;background:#edf7ef!important;font-weight:800;text-align:left!important}.cooking-state{display:flex;align-items:center;gap:4px;font-size:11px;color:#555}.cooking-state input{width:16px;height:16px;margin:0;accent-color:#166534}@media(max-width:850px){.production-layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -81,7 +82,7 @@ nav button.active,.primary,button.primary{background:linear-gradient(135deg,#166
 </section>
 <section id="clientes" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 id="clientesTitle">Clientes</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="modifyOrderBtn" onclick="openEditClientFromTable()">✎ Modificar pedido</button><button id="deleteClientBtn" class="primary" onclick="openDeleteClient()">− Eliminar cliente</button></div></div><div id="clients"></div></section>
 <section id="produccion" class="section"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Desglose por hora</h2></div><div id="prod"></div></section>
-<section id="desglose" class="section"><h2>Desglose por docena</h2><div id="desgloseContent"></div></section>
+<section id="desglose" class="section"><h2>Desglose por docena</h2><div class="production-layout"><div id="desgloseContent"></div><div id="cookingContent"></div></div></section>
 <section id="completados" class="section"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><div><h2 id="completedTitle">Clientes despachados</h2><div id="completedHelp" class="muted">Clientes que ya pagaron y recibieron su pedido.</div></div><button type="button" class="season-reset-btn" aria-label="Nueva temporada" title="Nueva temporada" onclick="openSeasonReset()">🔁</button></div><div id="completedTable"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="cash-fab primary" aria-label="Total efectivo" title="Total efectivo" onclick="openCash()">💵</button></div></section>
 
 </main>
@@ -152,6 +153,7 @@ const fs=['pollo','puerco','rajas','res','queso_con_salsa','espinacas','pina','f
 const PRICE_PER_DOZEN=38;
 let orders=JSON.parse(localStorage.getItem('tamales_orders')||'[]');
 let schedules=JSON.parse(localStorage.getItem('tamales_schedules')||'null')||[];
+let cookingRows=JSON.parse(localStorage.getItem('tamales_cooking_log')||'[]');if(!Array.isArray(cookingRows))cookingRows=[];
 function save(){localStorage.setItem('tamales_orders',JSON.stringify(orders));localStorage.setItem('tamales_schedules',JSON.stringify(schedules));cloudSave();}
 async function cloudSave(){if(!cloudReady||!currentUser)return;const payload={user_id:currentUser.id,orders,schedules,updated_at:new Date().toISOString()};const {error}=await supabaseClient.from('tamales_data').upsert(payload,{onConflict:'user_id'});if(error)console.error('Error al sincronizar:',error);}
 
@@ -880,6 +882,31 @@ function addPresentationCount(target,f,qty){
  if(rem===6)target.halves[f]+=1;
  else if(rem>0)target.loose[f]+=rem;
 }
+
+function saveCookingRows(){localStorage.setItem('tamales_cooking_log',JSON.stringify(cookingRows));}
+function renderCooking(){
+ const host=el('cookingContent');if(!host)return;
+ const en=langIsEnglish(),flavorNames=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:names;
+ const totals={};fs.forEach(f=>totals[f]=0);orders.forEach(o=>fs.forEach(f=>totals[f]+=Math.max(0,Number(o[f])||0)));
+ const cooked={};fs.forEach(f=>cooked[f]=0);
+ cookingRows.forEach(row=>{if(row&&row.active)fs.forEach(f=>cooked[f]+=Math.max(0,Number(row.qty&&row.qty[f])||0));});
+ const pending={};fs.forEach(f=>pending[f]=totals[f]-cooked[f]);
+ let html='<div class="card"><h3 style="margin-top:0">'+(en?'Cooking log':'Registro de cocción')+'</h3><div class="cooking-table-wrap"><table class="cooking-table"><thead><tr><th>'+(en?'Time':'Hora')+'</th>'+fs.map(f=>'<th>'+flavorNames[f]+'</th>').join('')+'</tr></thead><tbody>';
+ html+='<tr class="cooking-total-row"><td>'+(en?'TOTAL':'TOTAL')+'</td>'+fs.map(f=>'<td>'+totals[f]+'</td>').join('')+'</tr>';
+ cookingRows.forEach((row,i)=>{
+  if(!row||typeof row!=='object')return;
+  html+='<tr><td class="cooking-time-cell"><input aria-label="'+(en?'Cooking time':'Hora de cocción')+'" type="time" value="'+escapeHtml(row.time||'')+'" onchange="updateCookingRow('+i+',\'time\',this.value)"><label class="cooking-state"><input type="checkbox" '+(row.active?'checked':'')+' onchange="updateCookingRow('+i+',\'active\',this.checked)">'+(en?'In cooking':'En cocción')+'</label><button type="button" class="flavorInlineLink" onclick="removeCookingRow('+i+')">'+(en?'Remove':'Quitar')+'</button></td>';
+  html+=fs.map(f=>'<td><input class="cooking-qty" aria-label="'+flavorNames[f]+'" type="number" min="0" step="1" value="'+Math.max(0,Number(row.qty&&row.qty[f])||0)+'" onchange="updateCookingQty('+i+',\''+f+'\',this.value)"></td>').join('')+'</tr>';
+ });
+ html+='<tr><td colspan="'+(fs.length+1)+'"><button type="button" class="cooking-add-row" onclick="addCookingRow()">＋ '+(en?'Add time':'Agregar hora')+'</button></td></tr>';
+ html+='<tr class="cooking-pending-row"><td>'+(en?'PENDING':'PENDIENTE')+'</td>'+fs.map(f=>'<td>'+pending[f]+'</td>').join('')+'</tr></tbody></table></div><p class="muted" style="margin-bottom:0">'+(en?'Only rows checked as “In cooking” are subtracted from pending.':'Solo se descuentan las filas marcadas como «En cocción».')+'</p></div>';
+ host.innerHTML=html;
+}
+function addCookingRow(){const qty={};fs.forEach(f=>qty[f]=0);cookingRows.push({time:'',active:false,qty});saveCookingRows();renderCooking();}
+function updateCookingRow(index,key,value){if(!cookingRows[index])return;cookingRows[index][key]=key==='active'?!!value:String(value||'');saveCookingRows();renderCooking();}
+function updateCookingQty(index,flavor,value){if(!cookingRows[index])return;cookingRows[index].qty=cookingRows[index].qty||{};cookingRows[index].qty[flavor]=Math.max(0,Math.floor(Number(value)||0));saveCookingRows();renderCooking();}
+function removeCookingRow(index){if(!cookingRows[index])return;if(!confirm(langIsEnglish()?'Remove this cooking row?':'¿Quitar esta fila de cocción?'))return;cookingRows.splice(index,1);saveCookingRows();renderCooking();}
+
 function renderDesglose(){
  const en=langIsEnglish(),labels=en?{pollo:'Chicken',puerco:'Pork',rajas:'Rajas',res:'Beef',queso_con_salsa:'Cheese with sauce',espinacas:'Spinach',pina:'Pineapple',fresa:'Strawberry'}:{pollo:'Pollo',puerco:'Puerco',rajas:'Rajas',res:'Res',queso_con_salsa:'Queso con salsa',espinacas:'Espinacas',pina:'Piña',fresa:'Fresa'};
  const groups={},grand={dozens:{},halves:{},loose:{}};
@@ -901,6 +928,7 @@ function renderDesglose(){
  if(orders.length)d+='<div class="card"><h3 style="margin-top:0">'+(en?'TOTAL BY PRESENTATION':'TOTAL POR PRESENTACIÓN')+'</h3>'+renderTable(grand)+'</div>';
  if(!orders.length)d='<p class="muted">'+(en?'No orders have been registered yet.':'Todavía no hay pedidos registrados.')+'</p>';
  el('desgloseContent').innerHTML=d;
+ renderCooking();
 }
 function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','\"':'&quot;'}[c]));}
 function moneyForPublic(qty){const amount=(Number(qty)||0)/12*38;return amount.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});}
